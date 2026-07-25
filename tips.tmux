@@ -10,6 +10,9 @@ source "$CURRENT_DIR/scripts/helpers.sh"
 tip_cmd="#($CURRENT_DIR/scripts/show_tip.sh)"
 
 wire_status_right() {
+    # 'off' skips status-right wiring for setups that render the tip
+    # elsewhere (e.g. a second status line calling show_tip.sh directly).
+    [[ "$(get_tmux_option "@tips_status" "on")" == "on" ]] || return 0
     local status_right separator
     status_right=$(get_tmux_option "status-right" "")
 

@@ -59,6 +59,9 @@ set -g @tips_file '~/.config/tmux/tips.txt'         # your tip list
 set -g @tips_prefix '💡 '                            # shown before each tip ('' for none)
 set -g @tips_rotate_seconds '15'                     # rotation period*
 set -g @tips_separator '  '                          # between your bar and the tip
+set -g @tips_status 'on'                             # 'off': don't touch status-right
+                                                     # (call show_tip.sh yourself, e.g.
+                                                     # from a second status line)
 set -g @tips_cheatsheet_key '/'                      # '' disables the popup
 set -g @tips_cheatsheet_file '~/.config/tmux/cheatsheet.txt'
 set -g @tips_save_warning ''                         # e.g. '2h', '90m', '1d' — warn when
