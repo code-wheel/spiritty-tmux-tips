@@ -1,0 +1,37 @@
+                    TMUX CHEATSHEET   (default prefix = Ctrl-b)
+════════════════════════════════════════════════════════════════
+
+  This is the bundled default. Make it yours:
+    cp ~/.tmux/plugins/tmux-tips/cheatsheet.txt ~/.config/tmux/cheatsheet.txt
+
+SESSIONS
+  prefix s          session picker tree
+  prefix d          detach          tmux attach   to return
+  prefix $          rename session
+
+WINDOWS
+  prefix c          new window
+  prefix n / p      next / previous window
+  prefix 1..9       jump to window by number
+  prefix ,          rename window
+  prefix w          window picker
+
+PANES
+  prefix % / "      split right / down
+  prefix arrows     move between panes
+  prefix z          zoom pane fullscreen (again to undo)
+  prefix x          kill pane
+  prefix { / }      swap panes
+
+COPY & PASTE
+  prefix [          enter copy mode   (q to leave)
+     Space / Enter  start / finish selection
+     /  or  ?       search down / up
+  prefix ]          paste buffer
+
+MISC
+  prefix ?          full keybinding list (searchable with /)
+  prefix :          tmux command prompt
+  prefix t          clock (any key to dismiss)
+
+q quits this popup.

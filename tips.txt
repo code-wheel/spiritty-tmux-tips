@@ -1,0 +1,14 @@
+# tmux-tips default tips — shown until you create your own tips file.
+# Make yours with:  ~/.tmux/plugins/tmux-tips/scripts/generate_tips.sh --write
+# One tip per line; blank lines and # comments are ignored.
+
+prefix ?  list every keybinding
+prefix z  zoom pane fullscreen (again to undo)
+prefix [  copy mode (q to leave)
+prefix ]  paste buffer
+prefix s  session picker tree
+prefix c / n / p  new / next / previous window
+prefix ,  rename window
+prefix d  detach — tmux attach to return
+prefix % and "  split panes
+generate your own tips: run tmux-tips/scripts/generate_tips.sh --write
