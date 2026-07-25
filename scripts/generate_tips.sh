@@ -62,7 +62,7 @@ tips_for_plugin() {
             echo "prefix Ctrl-f  search for files in output (copycat)" ;;
         tmux-fzf)
             echo "prefix F  fzf menu for windows/sessions/panes" ;;
-        tmux-babysitter)
+        tmux-shepherd)
             echo "prefix A  check which AI agents need attention"
             echo "status bar 🤖  ▶ working ✋ waiting ✔ done ✖ error" ;;
         tmux-tips)
