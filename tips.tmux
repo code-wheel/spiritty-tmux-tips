@@ -55,5 +55,17 @@ tmux_version_at_least() {
     awk -v h="$have" -v w="$want" 'BEGIN { exit !(h + 0 >= w + 0) }'
 }
 
+# Off by default. When @tips_save_warning is set (e.g. '2h'), prepend the
+# stale-save watchdog so a warning appears leftmost in status-right.
+wire_save_warning() {
+    local enabled status_right
+    enabled=$(get_tmux_option "@tips_save_warning" "")
+    [[ -n "$enabled" ]] || return 0
+    status_right=$(get_tmux_option "status-right" "")
+    [[ "$status_right" != *"save_warning.sh"* ]] || return 0
+    tmux set-option -g status-right "#($CURRENT_DIR/scripts/save_warning.sh)${status_right}"
+}
+
 wire_status_right
+wire_save_warning
 bind_cheatsheet

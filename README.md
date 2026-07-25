@@ -26,6 +26,11 @@ installed.
   fzf-url, yank, and more).
 - **Cheatsheet popup** — `prefix + /` opens a scrollable reference in a popup
   (`q` closes). Plain text file, fully yours to edit.
+- **Stale-save watchdog** (optional, off by default) — if you use
+  tmux-resurrect/continuum, warns in the status bar when your last session
+  save is older than a threshold. Invisible when healthy: a warning you see
+  every day stops being a warning. Continuum fails silently if something
+  overwrites `status-right`; this catches it before a crash does.
 - No daemons, no state, no dependencies. Which tip shows is pure clock math.
 
 ## Install
@@ -56,6 +61,9 @@ set -g @tips_rotate_seconds '15'                     # rotation period*
 set -g @tips_separator '  '                          # between your bar and the tip
 set -g @tips_cheatsheet_key '/'                      # '' disables the popup
 set -g @tips_cheatsheet_file '~/.config/tmux/cheatsheet.txt'
+set -g @tips_save_warning ''                         # e.g. '2h', '90m', '1d' — warn when
+                                                     # resurrect save is older than this
+set -g @tips_save_warning_style 'fg=red,bold'
 ```
 
 Setting an option to an empty string is respected (it disables the prefix or

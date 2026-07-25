@@ -120,6 +120,52 @@ tt set -g @tips_cheatsheet_key ""
 run bash "$ROOT/tips.tmux"
 check_not "empty key disables cheatsheet" "$(tt list-keys -T prefix | grep -F 'less' || true)" "less"
 
+echo "── save_warning.sh ──"
+fresh_server
+chmod +x "$ROOT/scripts/save_warning.sh" 2>/dev/null
+
+NOW=0; check "disabled by default: silent" "[$(run "$ROOT/scripts/save_warning.sh")]" "[]"
+
+mkdir -p "$WORK/resurrect"
+tt set -g @tips_save_warning "2h"
+tt set -g @resurrect-dir "$WORK/resurrect"
+NOW=0; check "enabled but never saved: warns" "$(run "$ROOT/scripts/save_warning.sh")" "never saved"
+
+touch "$WORK/resurrect/last"
+mt=$(stat -L -c %Y "$WORK/resurrect/last" 2>/dev/null || stat -L -f %m "$WORK/resurrect/last")
+NOW=$((mt + 60));   check "fresh save: silent" "[$(run "$ROOT/scripts/save_warning.sh")]" "[]"
+NOW=$((mt + 7201)); check "stale save: warns with age" "$(run "$ROOT/scripts/save_warning.sh")" "not saved 2h"
+NOW=$((mt + 90000)); check "age humanized to days" "$(run "$ROOT/scripts/save_warning.sh")" "not saved 1d"
+
+tt set -g @tips_save_warning "90m"
+NOW=$((mt + 4800)); check "minute-unit threshold: 80m old is silent" "[$(run "$ROOT/scripts/save_warning.sh")]" "[]"
+NOW=$((mt + 6000)); check "minute-unit threshold: 100m old warns" "$(run "$ROOT/scripts/save_warning.sh")" "not saved 1h"
+
+tt set -g @tips_save_warning "2x"
+NOW=$((mt + 999999)); check "invalid threshold: silent, no crash" "[$(run "$ROOT/scripts/save_warning.sh")]" "[]"
+
+tt set -g @tips_save_warning "2h"
+tt set -g @tips_save_warning_style "fg=yellow"
+NOW=$((mt + 7201)); check "custom style honored" "$(run "$ROOT/scripts/save_warning.sh")" "#[fg=yellow]"
+
+echo "── tips.tmux save-warning wiring ──"
+fresh_server
+tt set -g status-right "clock"
+run bash "$ROOT/tips.tmux"
+check_not "warning not wired when option unset" "$(tt show-options -g status-right)" "save_warning.sh"
+
+fresh_server
+tt set -g status-right "clock"
+tt set -g @tips_save_warning "2h"
+run bash "$ROOT/tips.tmux"
+out=$(tt show-options -g status-right)
+check "warning wired when enabled" "$out" "save_warning.sh"
+check "warning prepended before existing content" "$out" 'save_warning.sh)clock'
+run bash "$ROOT/tips.tmux"
+out=$(tt show-options -g status-right)
+one=${out//save_warning.sh/}
+check "warning not double-wired on reload" "$(( (${#out} - ${#one}) / 15 ))" "1"
+
 echo "── generate_tips.sh ──"
 fresh_server
 mkdir -p "$WORK/plugins/extrakto" "$WORK/plugins/tmux-resurrect" "$WORK/plugins/unknown-plugin"
