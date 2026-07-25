@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # tmux-tips TPM entry point: wires the rotating tip into status-right and
 # binds the cheatsheet popup. Safe to run repeatedly (config reloads).
+# Must stay bash-3.2 compatible (macOS).
 
 CURRENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/helpers.sh
 source "$CURRENT_DIR/scripts/helpers.sh"
 
 tip_cmd="#($CURRENT_DIR/scripts/show_tip.sh)"
@@ -24,18 +26,33 @@ wire_status_right() {
     # Tips need breathing room; only ever raise the limit, never lower it.
     local rlen
     rlen=$(get_tmux_option "status-right-length" "40")
-    [[ "$rlen" =~ ^[0-9]+$ ]] && (( rlen >= 90 )) || tmux set-option -g status-right-length 90
+    if ! [[ "$rlen" =~ ^[0-9]+$ ]] || (( rlen < 90 )); then
+        tmux set-option -g status-right-length 90
+    fi
 }
 
 bind_cheatsheet() {
-    local key file
+    local key file cmd
     key=$(get_tmux_option "@tips_cheatsheet_key" "/")
     [[ -n "$key" ]] || return 0
 
-    file=$(get_tmux_option "@tips_cheatsheet_file" "$HOME/.config/tmux/cheatsheet.txt")
+    file=$(expand_path "$(get_tmux_option "@tips_cheatsheet_file" "$HOME/.config/tmux/cheatsheet.txt")")
     [[ -f "$file" ]] || file="$CURRENT_DIR/cheatsheet.txt"
+    cmd=$(printf 'less -R %q' "$file")
 
-    tmux bind-key "$key" display-popup -w 74 -h 90% -E "less -R '$file'"
+    # display-popup needs tmux >= 3.2; fall back to a window on older tmux.
+    if tmux_version_at_least "3.2"; then
+        tmux bind-key "$key" display-popup -w 74 -h 90% -E "$cmd"
+    else
+        tmux bind-key "$key" new-window -n cheatsheet "$cmd"
+    fi
+}
+
+tmux_version_at_least() {
+    local want="$1" have
+    have=$(tmux -V | grep -oE '[0-9]+\.[0-9]+' | head -1)
+    [[ -n "$have" ]] || return 1
+    awk -v h="$have" -v w="$want" 'BEGIN { exit !(h + 0 >= w + 0) }'
 }
 
 wire_status_right

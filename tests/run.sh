@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# tmux-tips test suite. Runs against throwaway tmux servers on private
+# sockets — never touches a real session. Exit 0 = all green.
+
+set -u
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SOCK_NAME="tmuxtips-test-$$"
+SOCK_PATH="${TMUX_TMPDIR:-/tmp/tmux-$(id -u)}/$SOCK_NAME"
+WORK=$(mktemp -d)
+PASS=0 FAIL=0
+
+cleanup() {
+    tmux -L "$SOCK_NAME" kill-server 2>/dev/null
+    rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+# Every tmux/script invocation is pointed at the scratch server via $TMUX.
+tt()  { TMUX="$SOCK_PATH,0,0" tmux "$@"; }
+run() { TMUX="$SOCK_PATH,0,0" TMUX_TIPS_NOW="${NOW:-}" "$@"; }
+
+fresh_server() {
+    tmux -L "$SOCK_NAME" kill-server 2>/dev/null
+    tmux -L "$SOCK_NAME" -f /dev/null new-session -d -x 200 -y 50
+}
+
+check() {  # check <description> <actual> <expected-substring>
+    local desc="$1" actual="$2" want="$3"
+    if [[ "$actual" == *"$want"* ]]; then
+        echo "ok   - $desc"; PASS=$((PASS+1))
+    else
+        echo "FAIL - $desc"
+        echo "       expected substring: $want"
+        echo "       actual: $actual"
+        FAIL=$((FAIL+1))
+    fi
+}
+
+check_not() {  # check_not <description> <actual> <forbidden-substring>
+    local desc="$1" actual="$2" bad="$3"
+    if [[ "$actual" != *"$bad"* ]]; then
+        echo "ok   - $desc"; PASS=$((PASS+1))
+    else
+        echo "FAIL - $desc (found forbidden: $bad)"
+        echo "       actual: $actual"
+        FAIL=$((FAIL+1))
+    fi
+}
+
+echo "── show_tip.sh ──"
+fresh_server
+printf 'alpha\nbravo\ncharlie\n' > "$WORK/tips.txt"
+tt set -g @tips_file "$WORK/tips.txt"
+tt set -g @tips_prefix ""
+tt set -g @tips_rotate_seconds 15
+
+NOW=0;  check "tip 0 at t=0"        "$(run "$ROOT/scripts/show_tip.sh")" "alpha"
+NOW=15; check "tip 1 at t=15"       "$(run "$ROOT/scripts/show_tip.sh")" "bravo"
+NOW=30; check "tip 2 at t=30"       "$(run "$ROOT/scripts/show_tip.sh")" "charlie"
+NOW=45; check "wraps back at t=45"  "$(run "$ROOT/scripts/show_tip.sh")" "alpha"
+
+NOW=0; check "empty prefix stays empty (not default emoji)" "[$(run "$ROOT/scripts/show_tip.sh")]" "[alpha]"
+
+printf '# comment\n\n  # indented comment\nonly-tip\n' > "$WORK/tips.txt"
+NOW=99999; check "comments and blanks skipped" "$(run "$ROOT/scripts/show_tip.sh")" "only-tip"
+
+printf '# nothing but comments\n\n' > "$WORK/tips.txt"
+NOW=0; out=$(run "$ROOT/scripts/show_tip.sh"); rc=$?
+check "all-comment file: empty output" "[$out]" "[]"
+check "all-comment file: exit 0" "$rc" "0"
+
+tt set -g @tips_file "$WORK/does-not-exist.txt"
+NOW=0; check "missing file falls back to bundled tips" "$(run "$ROOT/scripts/show_tip.sh")" "prefix"
+
+# shellcheck disable=SC2088  # deliberately storing a literal tilde
+tt set -g @tips_file "~/nonexistent-tilde-test.txt"
+NOW=0; out=$(run "$ROOT/scripts/show_tip.sh"); rc=$?
+check "literal tilde path handled without error (exit 0)" "$rc" "0"
+
+tt set -g @tips_file "$WORK/tips.txt"
+printf 'styled\n' > "$WORK/tips.txt"
+tt set -g @tips_prefix "TIP: "
+NOW=0; check "custom prefix honored" "$(run "$ROOT/scripts/show_tip.sh")" "TIP: styled"
+
+echo "── tips.tmux status-right wiring ──"
+fresh_server
+tt set -g status-right "existing %H:%M "
+run bash "$ROOT/tips.tmux"
+out=$(tt show-options -g status-right)
+check "appends after existing content" "$out" "existing %H:%M "
+check "tip command present" "$out" "show_tip.sh"
+
+run bash "$ROOT/tips.tmux"
+out=$(tt show-options -g status-right)
+one=${out//show_tip.sh/}
+check "no double-append on reload" "$(( (${#out} - ${#one}) / 11 ))" "1"
+
+check "status-right-length raised" "$(tt show-options -g status-right-length)" "90"
+
+fresh_server
+tt set -g status-right 'LEFT #{tips} RIGHT'
+run bash "$ROOT/tips.tmux"
+out=$(tt show-options -g status-right)
+check "placeholder substituted in place" "$out" "LEFT #("
+check "placeholder keeps right side" "$out" "RIGHT"
+check_not "placeholder not doubled as append" "$out" '#{tips}'
+
+fresh_server
+tt set -g status-right-length 200
+run bash "$ROOT/tips.tmux"
+check "does not lower a bigger status-right-length" "$(tt show-options -g status-right-length)" "200"
+
+echo "── tips.tmux cheatsheet binding ──"
+fresh_server
+run bash "$ROOT/tips.tmux"
+check "cheatsheet bound on default key /" "$(tt list-keys -T prefix | grep -F 'less')" "less"
+
+fresh_server
+tt set -g @tips_cheatsheet_key ""
+run bash "$ROOT/tips.tmux"
+check_not "empty key disables cheatsheet" "$(tt list-keys -T prefix | grep -F 'less' || true)" "less"
+
+echo "── generate_tips.sh ──"
+fresh_server
+mkdir -p "$WORK/plugins/extrakto" "$WORK/plugins/tmux-resurrect" "$WORK/plugins/unknown-plugin"
+tt set-environment -g TMUX_PLUGIN_MANAGER_PATH "$WORK/plugins/"
+out=$(run "$ROOT/scripts/generate_tips.sh")
+check "core section present" "$out" "tmux basics"
+check "detects extrakto" "$out" "extrakto"
+check "detects resurrect" "$out" "restore saved sessions"
+check_not "silent on unknown plugins" "$out" "unknown-plugin"
+
+tt set -g @tips_file "$WORK/gen-tips.txt"
+run "$ROOT/scripts/generate_tips.sh" --write >/dev/null
+check "--write creates the file" "$(test -f "$WORK/gen-tips.txt" && echo yes)" "yes"
+out=$(run "$ROOT/scripts/generate_tips.sh" --write 2>&1); rc=$?
+check "--write refuses to overwrite (exit 1)" "$rc" "1"
+run "$ROOT/scripts/generate_tips.sh" --force >/dev/null
+check "--force overwrites" "$?" "0"
+
+echo
+echo "════════════════════════════"
+echo "PASS: $PASS   FAIL: $FAIL"
+(( FAIL == 0 ))

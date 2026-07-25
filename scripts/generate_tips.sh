@@ -10,6 +10,7 @@
 set -euo pipefail
 
 CURRENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/helpers.sh
 source "$CURRENT_DIR/helpers.sh"
 
 plugins_path=$(tmux show-environment -g TMUX_PLUGIN_MANAGER_PATH 2>/dev/null | cut -d= -f2- || true)
@@ -86,7 +87,7 @@ generate() {
 
 case "${1:-}" in
     --write|--force)
-        target=$(get_tmux_option "@tips_file" "$HOME/.config/tmux/tips.txt")
+        target=$(expand_path "$(get_tmux_option "@tips_file" "$HOME/.config/tmux/tips.txt")")
         if [[ -f "$target" && "${1}" != "--force" ]]; then
             echo "❌ $target already exists. Use --force to overwrite." >&2
             exit 1

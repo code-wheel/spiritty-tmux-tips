@@ -51,12 +51,15 @@ Defaults shown; set any of these in `.tmux.conf` before the plugin runs.
 
 ```tmux
 set -g @tips_file '~/.config/tmux/tips.txt'         # your tip list
-set -g @tips_prefix '💡 '                            # shown before each tip
+set -g @tips_prefix '💡 '                            # shown before each tip ('' for none)
 set -g @tips_rotate_seconds '15'                     # rotation period*
 set -g @tips_separator '  '                          # between your bar and the tip
 set -g @tips_cheatsheet_key '/'                      # '' disables the popup
 set -g @tips_cheatsheet_file '~/.config/tmux/cheatsheet.txt'
 ```
+
+Setting an option to an empty string is respected (it disables the prefix or
+the cheatsheet binding); tilde paths are expanded.
 
 \* Rotation can't be faster than your `status-interval` — tmux only re-renders
 the bar that often. The plugin raises `status-right-length` to 90 if it's
@@ -74,9 +77,31 @@ set -g status-right '#{tips}  |  %H:%M '
 
 ## Requirements
 
-- tmux ≥ 3.2 for the cheatsheet popup (`display-popup`); the rotating tips
-  work on anything remotely modern.
-- bash, standard coreutils. That's it.
+- tmux ≥ 3.2 for the cheatsheet popup (`display-popup`); on older tmux the
+  cheatsheet opens in a window instead. The rotating tips work on anything
+  remotely modern.
+- bash ≥ 3.2 (macOS system bash works), standard coreutils. That's it.
+
+## Development
+
+```sh
+tests/run.sh                                        # test suite (scratch tmux servers, never touches your sessions)
+shellcheck -x -s bash tips.tmux scripts/*.sh tests/run.sh
+```
+
+CI runs both on Ubuntu and macOS.
+
+## Roadmap
+
+Ideas under consideration — issues and PRs welcome:
+
+- `@tips_random` — shuffle instead of cycling in order
+- A toggle binding to hide/show tips once they've done their job
+  (Zellij-style "training wheels off")
+- "Learned" tips: mark a tip as known and it drops out of rotation
+- Plugin-shipped tips: any plugin could ship a `tips.txt` in its repo root
+  and the generator would pick it up automatically — zero-maintenance
+  coverage for the whole ecosystem
 
 ## FAQ
 
