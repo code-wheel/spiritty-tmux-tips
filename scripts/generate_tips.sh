@@ -64,7 +64,7 @@ tips_for_plugin() {
             echo "prefix F  fzf menu for windows/sessions/panes" ;;
         tmux-shepherd)
             echo "prefix A  check which AI agents need attention"
-            echo "status bar 🤖  ▶ working ✋ waiting ✔ done ✖ error" ;;
+            echo "status bar 🤖  ▶ working ⏳ waiting ✔ done ✖ error" ;;
         tmux-tips)
             : ;;  # that's us
     esac
