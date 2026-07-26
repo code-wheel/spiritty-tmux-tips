@@ -62,6 +62,12 @@ set -g @tips_show_prefix 'on'                        # render your real prefix k
                                                      # ("C-b /") in place of the
                                                      # word "prefix" in tips and
                                                      # the cheatsheet
+set -g @tips_prefix_badge 'on'                       # labeled "prefix: C-b" badge in
+                                                     # status-right; lights up while
+                                                     # the prefix is active. Place it
+                                                     # yourself with #{tips_prefix_badge}
+set -g @tips_prefix_badge_label 'prefix: '
+set -g @tips_prefix_badge_style 'dim'
 set -g @tips_separator '  '                          # between your bar and the tip
 set -g @tips_status 'on'                             # 'off': don't touch status-right
                                                      # (call show_tip.sh yourself, e.g.

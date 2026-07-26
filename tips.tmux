@@ -75,6 +75,26 @@ wire_save_warning() {
     tmux set-option -g status-right "#($CURRENT_DIR/scripts/save_warning.sh)${status_right}"
 }
 
+# Always-visible prefix badge: most users don't know what "prefix" means or
+# which key theirs is — show it, labeled, and light it up (reverse video)
+# while the prefix is active so pressing it gives visible feedback.
+# #{prefix} is read live by tmux, so a remap shows up without rewiring.
+wire_prefix_badge() {
+    [[ "$(get_tmux_option "@tips_prefix_badge" "on")" == "on" ]] || return 0
+    local label style badge status_right
+    label=$(get_tmux_option "@tips_prefix_badge_label" "prefix: ")
+    style=$(get_tmux_option "@tips_prefix_badge_style" "dim")
+    badge="#[${style}]#{?client_prefix,#[reverse],}${label}#{prefix}#[default] "
+    status_right=$(get_tmux_option "status-right" "")
+    if [[ "$status_right" == *"#{tips_prefix_badge}"* ]]; then
+        # User placed the placeholder exactly where they want the badge.
+        tmux set-option -g status-right "${status_right//"#{tips_prefix_badge}"/$badge}"
+    elif [[ "$status_right" != *"$badge"* ]]; then
+        tmux set-option -g status-right "${badge}${status_right}"
+    fi
+}
+
 wire_status_right
-wire_save_warning
+wire_prefix_badge
+wire_save_warning   # after the badge, so the warning stays leftmost
 bind_cheatsheet

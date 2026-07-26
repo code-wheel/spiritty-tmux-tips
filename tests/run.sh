@@ -121,6 +121,37 @@ tt set -g status-right-length 200
 run bash "$ROOT/tips.tmux"
 check "does not lower a bigger status-right-length" "$(tt show-options -g status-right-length)" "200"
 
+echo "── prefix badge ──"
+fresh_server
+tt set -g status-right "clock"
+run bash "$ROOT/tips.tmux"
+out=$(tt show-options -g status-right)
+check "badge wired with label and live prefix" "$out" 'prefix: #{prefix}'
+check "badge lights up while prefix active" "$out" 'client_prefix'
+run bash "$ROOT/tips.tmux"
+out=$(tt show-options -g status-right)
+one=${out//client_prefix/}
+check "badge not double-wired on reload" "$(( (${#out} - ${#one}) / 13 ))" "1"
+
+fresh_server
+tt set -g status-right 'LEFT #{tips_prefix_badge} RIGHT'
+run bash "$ROOT/tips.tmux"
+out=$(tt show-options -g status-right)
+check "badge placeholder substituted in place" "$out" 'LEFT #['
+check_not "badge placeholder not left behind" "$out" '#{tips_prefix_badge}'
+
+fresh_server
+tt set -g @tips_prefix_badge off
+tt set -g status-right "clock"
+run bash "$ROOT/tips.tmux"
+check_not "badge off: not wired" "$(tt show-options -g status-right)" 'client_prefix'
+
+fresh_server
+tt set -g @tips_prefix_badge_label "PFX "
+tt set -g status-right "clock"
+run bash "$ROOT/tips.tmux"
+check "custom badge label honored" "$(tt show-options -g status-right)" 'PFX #{prefix}'
+
 echo "── tips.tmux cheatsheet binding ──"
 fresh_server
 run bash "$ROOT/tips.tmux"
@@ -177,7 +208,7 @@ tt set -g @tips_save_warning "2h"
 run bash "$ROOT/tips.tmux"
 out=$(tt show-options -g status-right)
 check "warning wired when enabled" "$out" "save_warning.sh"
-check "warning prepended before existing content" "$out" 'save_warning.sh)clock'
+check "warning prepended leftmost (ahead of the badge)" "$out" "status-right \"#($ROOT/scripts/save_warning.sh)"
 run bash "$ROOT/tips.tmux"
 out=$(tt show-options -g status-right)
 one=${out//save_warning.sh/}
