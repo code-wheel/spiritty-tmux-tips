@@ -58,6 +58,10 @@ Defaults shown; set any of these in `.tmux.conf` before the plugin runs.
 set -g @tips_file '~/.config/tmux/tips.txt'         # your tip list
 set -g @tips_prefix '💡 '                            # shown before each tip ('' for none)
 set -g @tips_rotate_seconds '15'                     # rotation period*
+set -g @tips_show_prefix 'on'                        # render your real prefix key
+                                                     # ("C-b /") in place of the
+                                                     # word "prefix" in tips and
+                                                     # the cheatsheet
 set -g @tips_separator '  '                          # between your bar and the tip
 set -g @tips_status 'on'                             # 'off': don't touch status-right
                                                      # (call show_tip.sh yourself, e.g.

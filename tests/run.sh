@@ -70,7 +70,7 @@ check "all-comment file: empty output" "[$out]" "[]"
 check "all-comment file: exit 0" "$rc" "0"
 
 tt set -g @tips_file "$WORK/does-not-exist.txt"
-NOW=0; check "missing file falls back to bundled tips" "$(run "$ROOT/scripts/show_tip.sh")" "prefix"
+NOW=0; check "missing file falls back to bundled tips" "$(run "$ROOT/scripts/show_tip.sh")" "C-b ?"
 
 # shellcheck disable=SC2088  # deliberately storing a literal tilde
 tt set -g @tips_file "~/nonexistent-tilde-test.txt"
@@ -81,6 +81,17 @@ tt set -g @tips_file "$WORK/tips.txt"
 printf 'styled\n' > "$WORK/tips.txt"
 tt set -g @tips_prefix "TIP: "
 NOW=0; check "custom prefix honored" "$(run "$ROOT/scripts/show_tip.sh")" "TIP: styled"
+
+echo "── prefix-key substitution ──"
+printf 'prefix x  do the thing\nprefixes stay untouched\n' > "$WORK/tips.txt"
+tt set -g @tips_file "$WORK/tips.txt"
+NOW=0;  check "word 'prefix' rendered as real key" "$(run "$ROOT/scripts/show_tip.sh")" "C-b x  do the thing"
+NOW=15; check "'prefixes' substring untouched" "$(run "$ROOT/scripts/show_tip.sh")" "prefixes stay untouched"
+tt set -g prefix C-a
+NOW=0;  check "remapped prefix respected" "$(run "$ROOT/scripts/show_tip.sh")" "C-a x"
+tt set -g @tips_show_prefix off
+NOW=0;  check "substitution can be disabled" "$(run "$ROOT/scripts/show_tip.sh")" "prefix x"
+tt set -g prefix C-b
 
 echo "── tips.tmux status-right wiring ──"
 fresh_server
@@ -114,6 +125,12 @@ echo "── tips.tmux cheatsheet binding ──"
 fresh_server
 run bash "$ROOT/tips.tmux"
 check "cheatsheet bound on default key /" "$(tt list-keys -T prefix | grep -F 'less')" "less"
+check "cheatsheet renders real prefix key" "$(tt list-keys -T prefix | grep -F 'less')" "C-b"
+
+fresh_server
+tt set -g @tips_show_prefix off
+run bash "$ROOT/tips.tmux"
+check_not "substitution off: plain less binding" "$(tt list-keys -T prefix | grep -F 'less')" "sed"
 
 fresh_server
 tt set -g @tips_cheatsheet_key ""

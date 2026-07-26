@@ -35,13 +35,19 @@ wire_status_right() {
 }
 
 bind_cheatsheet() {
-    local key file cmd
+    local key file cmd pkey
     key=$(get_tmux_option "@tips_cheatsheet_key" "/")
     [[ -n "$key" ]] || return 0
 
     file=$(expand_path "$(get_tmux_option "@tips_cheatsheet_file" "$HOME/.config/tmux/cheatsheet.txt")")
     [[ -f "$file" ]] || file="$CURRENT_DIR/cheatsheet.txt"
-    cmd=$(printf 'less -R %q' "$file")
+    if [[ "$(get_tmux_option "@tips_show_prefix" "on")" == "on" ]]; then
+        # Render the real prefix key in the cheatsheet too (see show_tip.sh).
+        pkey=$(get_tmux_option "prefix" "C-b")
+        cmd=$(printf 'sed -e %q %q | less -R' "s|prefix |$pkey |g" "$file")
+    else
+        cmd=$(printf 'less -R %q' "$file")
+    fi
 
     # display-popup needs tmux >= 3.2; fall back to a window on older tmux.
     if tmux_version_at_least "3.2"; then

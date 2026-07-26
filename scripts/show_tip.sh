@@ -28,4 +28,14 @@ count=${#tips[@]}
 # TMUX_TIPS_NOW overrides the clock for deterministic tests.
 now=${TMUX_TIPS_NOW:-$(date +%s)}
 i=$(( (now / rotate) % count ))
-printf '%s%s' "$prefix" "${tips[$i]}"
+tip=${tips[$i]}
+
+# Render the user's real prefix key in place of the word "prefix" — "C-b /"
+# beats "prefix /". The tips file keeps saying "prefix", so it stays correct
+# if the prefix is ever remapped.
+if [[ "$(get_tmux_option "@tips_show_prefix" "on")" == "on" ]]; then
+    key=$(get_tmux_option "prefix" "C-b")
+    [[ -n "$key" ]] && tip=${tip//"prefix "/"$key "}
+fi
+
+printf '%s%s' "$prefix" "$tip"
