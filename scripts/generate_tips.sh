@@ -65,6 +65,8 @@ tips_for_plugin() {
         tmux-shepherd)
             echo "prefix A  check which AI agents need attention"
             echo "status bar 🤖  ▶ working ⏳ waiting ✔ done ✖ error" ;;
+        tmux-sessiontabs)
+            echo "click a session tab to switch sessions" ;;
         tmux-tips)
             : ;;  # that's us
     esac
