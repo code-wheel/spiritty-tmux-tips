@@ -43,7 +43,7 @@ bind_cheatsheet() {
     [[ -f "$file" ]] || file="$CURRENT_DIR/cheatsheet.txt"
     if [[ "$(get_tmux_option "@tips_show_prefix" "on")" == "on" ]]; then
         # Render the real prefix key in the cheatsheet too (see show_tip.sh).
-        pkey=$(get_tmux_option "prefix" "C-b")
+        pkey=$(human_key "$(get_tmux_option "prefix" "C-b")")
         cmd=$(printf 'sed -e %q %q | less -R' "s|prefix |$pkey |g" "$file")
     else
         cmd=$(printf 'less -R %q' "$file")
@@ -84,7 +84,9 @@ wire_prefix_badge() {
     local label style badge status_right
     label=$(get_tmux_option "@tips_prefix_badge_label" "prefix: ")
     style=$(get_tmux_option "@tips_prefix_badge_style" "dim")
-    badge="#[${style}]#{?client_prefix,#[reverse],}${label}#{prefix}#[default] "
+    # The s/ modifier keeps the value live (a remap shows up untouched)
+    # while rendering ctrl the human way instead of tmux's "C-".
+    badge="#[${style}]#{?client_prefix,#[reverse],}${label}#{s/C-/ctrl+/:prefix}#[default] "
     status_right=$(get_tmux_option "status-right" "")
     if [[ "$status_right" == *"#{tips_prefix_badge}"* ]]; then
         # User placed the placeholder exactly where they want the badge.

@@ -70,7 +70,7 @@ check "all-comment file: empty output" "[$out]" "[]"
 check "all-comment file: exit 0" "$rc" "0"
 
 tt set -g @tips_file "$WORK/does-not-exist.txt"
-NOW=0; check "missing file falls back to bundled tips" "$(run "$ROOT/scripts/show_tip.sh")" "C-b ?"
+NOW=0; check "missing file falls back to bundled tips" "$(run "$ROOT/scripts/show_tip.sh")" "ctrl+b ?"
 
 # shellcheck disable=SC2088  # deliberately storing a literal tilde
 tt set -g @tips_file "~/nonexistent-tilde-test.txt"
@@ -85,10 +85,10 @@ NOW=0; check "custom prefix honored" "$(run "$ROOT/scripts/show_tip.sh")" "TIP: 
 echo "── prefix-key substitution ──"
 printf 'prefix x  do the thing\nprefixes stay untouched\n' > "$WORK/tips.txt"
 tt set -g @tips_file "$WORK/tips.txt"
-NOW=0;  check "word 'prefix' rendered as real key" "$(run "$ROOT/scripts/show_tip.sh")" "C-b x  do the thing"
+NOW=0;  check "word 'prefix' rendered as real key" "$(run "$ROOT/scripts/show_tip.sh")" "ctrl+b x  do the thing"
 NOW=15; check "'prefixes' substring untouched" "$(run "$ROOT/scripts/show_tip.sh")" "prefixes stay untouched"
 tt set -g prefix C-a
-NOW=0;  check "remapped prefix respected" "$(run "$ROOT/scripts/show_tip.sh")" "C-a x"
+NOW=0;  check "remapped prefix respected" "$(run "$ROOT/scripts/show_tip.sh")" "ctrl+a x"
 tt set -g @tips_show_prefix off
 NOW=0;  check "substitution can be disabled" "$(run "$ROOT/scripts/show_tip.sh")" "prefix x"
 tt set -g prefix C-b
@@ -126,7 +126,7 @@ fresh_server
 tt set -g status-right "clock"
 run bash "$ROOT/tips.tmux"
 out=$(tt show-options -g status-right)
-check "badge wired with label and live prefix" "$out" 'prefix: #{prefix}'
+check "badge wired with label and live prefix" "$out" 'prefix: #{s/C-/ctrl+/:prefix}'
 check "badge lights up while prefix active" "$out" 'client_prefix'
 run bash "$ROOT/tips.tmux"
 out=$(tt show-options -g status-right)
@@ -150,13 +150,13 @@ fresh_server
 tt set -g @tips_prefix_badge_label "PFX "
 tt set -g status-right "clock"
 run bash "$ROOT/tips.tmux"
-check "custom badge label honored" "$(tt show-options -g status-right)" 'PFX #{prefix}'
+check "custom badge label honored" "$(tt show-options -g status-right)" 'PFX #{s/C-/ctrl+/:prefix}'
 
 echo "── tips.tmux cheatsheet binding ──"
 fresh_server
 run bash "$ROOT/tips.tmux"
 check "cheatsheet bound on default key /" "$(tt list-keys -T prefix | grep -F 'less')" "less"
-check "cheatsheet renders real prefix key" "$(tt list-keys -T prefix | grep -F 'less')" "C-b"
+check "cheatsheet renders real prefix key" "$(tt list-keys -T prefix | grep -F 'less')" "ctrl+b"
 
 fresh_server
 tt set -g @tips_show_prefix off

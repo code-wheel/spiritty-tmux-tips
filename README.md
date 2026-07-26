@@ -59,10 +59,10 @@ set -g @tips_file '~/.config/tmux/tips.txt'         # your tip list
 set -g @tips_prefix '💡 '                            # shown before each tip ('' for none)
 set -g @tips_rotate_seconds '15'                     # rotation period*
 set -g @tips_show_prefix 'on'                        # render your real prefix key
-                                                     # ("C-b /") in place of the
+                                                     # ("ctrl+b /") in place of the
                                                      # word "prefix" in tips and
                                                      # the cheatsheet
-set -g @tips_prefix_badge 'on'                       # labeled "prefix: C-b" badge in
+set -g @tips_prefix_badge 'on'                       # labeled "prefix: ctrl+b" badge in
                                                      # status-right; lights up while
                                                      # the prefix is active. Place it
                                                      # yourself with #{tips_prefix_badge}

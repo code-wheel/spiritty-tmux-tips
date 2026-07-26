@@ -13,6 +13,13 @@ get_tmux_option() {
     echo "$value"
 }
 
+# "C-b" -> "ctrl+b": tmux key notation is cryptic to newcomers.
+human_key() {
+    local k="$1"
+    k=${k/#C-/ctrl+}; k=${k/#M-/alt+}; k=${k/#S-/shift+}
+    printf '%s' "$k"
+}
+
 # tmux stores option values verbatim, so a configured '~/...' arrives here
 # with a literal tilde. Expand it; leave every other path untouched.
 expand_path() {
