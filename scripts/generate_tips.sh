@@ -64,7 +64,7 @@ tips_for_plugin() {
             echo "prefix F  fzf menu for windows/sessions/panes" ;;
         tmux-shepherd)
             echo "prefix A  check which AI agents need attention"
-            echo "status bar 🤖  ∞ working ❓ needs you ✔ done ✖ error 🔄 spinning" ;;
+            echo "status bar 🤖  ◐ working ❓ needs you ✔ done ✖ error 🔄 spinning" ;;
         tmux-sessiontabs)
             echo "click a session tab to switch sessions" ;;
         tmux-tips)
