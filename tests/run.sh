@@ -265,6 +265,8 @@ check "reminder not duplicated on reload" \
     "$(tt show-options -g status-right | grep -o '=tips' | wc -l | tr -d ' ')" "1"
 check "pane right-click kill asks first" \
     "$(tt list-keys 2>/dev/null | grep MouseDown3Pane)" "confirm-before"
+check "status right-click offers session rename" \
+    "$(tt list-keys 2>/dev/null | grep MouseDown3Status)" "rename-session"
 check "window right-click kill asks first" \
     "$(tt list-keys 2>/dev/null | grep MouseDown3Status)" "confirm-before"
 check "prefix-armed hints wired" "$(tt show-options -g status-right)" "client_prefix"

@@ -129,6 +129,7 @@ wire_safe_menus() {
         2>/dev/null || true
     tmux bind-key -T root MouseDown3Status display-menu -t= -T "#[bold]#W" \
         "Rename window"   r "command-prompt -I '#W' 'rename-window -t= %%'" \
+        "Rename session"  s "command-prompt -I '#S' 'rename-session %%'" \
         "New window"      c "new-window" \
         "" \
         "Kill window…"    x "confirm-before -p 'kill window #W? (y/n)' 'kill-window -t='" \
