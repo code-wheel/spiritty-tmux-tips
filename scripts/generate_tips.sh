@@ -68,7 +68,7 @@ tips_for_plugin() {
             echo "window titles carry each agent's AI task label"
             echo "prefix J  jump to the agent that needs you most"
             echo "watch.sh dashboard  agent overview that renders in tmux -CC apps"
-            echo "⚙ in the bar  settings page: space changes, s saves for good" ;;
+            echo "dashboard ⚙  settings: space changes, s saves, q back to dashboard" ;;
         tmux-sessiontabs)
             echo "click a session tab to switch sessions"
             echo "right-click a session tab  agent details; click to jump" ;;
