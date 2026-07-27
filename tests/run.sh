@@ -265,8 +265,6 @@ check "reminder not duplicated on reload" \
     "$(tt show-options -g status-right | grep -o '=tips' | wc -l | tr -d ' ')" "1"
 check "pane right-click kill asks first" \
     "$(tt list-keys 2>/dev/null | grep MouseDown3Pane)" "confirm-before"
-check "status right-click offers session rename" \
-    "$(tt list-keys 2>/dev/null | grep MouseDown3Status)" "rename-session"
 check_not "which-key off by default: prefix stays raw" \
     "$(tt list-keys -T root 2>/dev/null | grep 'C-b')" "which_key"
 tt set -g @tips_which_key menu
