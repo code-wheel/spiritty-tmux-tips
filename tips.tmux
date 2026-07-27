@@ -156,7 +156,18 @@ wire_prefix_hints() {
     tmux set-option -g status-right "${seg}${status_right}"
 }
 
+# prefix+B: hide/show the whole status bar — full-screen zen in one key.
+bind_status_toggle() {
+    local key
+    key=$(get_tmux_option "@tips_status_key" "B")
+    [[ -n "$key" ]] || return 0
+    tmux bind-key "$key" if -F '#{==:#{status},off}' \
+        'set -g status on ; display "status: on"' \
+        'set -g status off ; display "status: off"'
+}
+
 wire_status_right
+bind_status_toggle
 wire_prefix_hints
 wire_prefix_badge
 wire_reminder

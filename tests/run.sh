@@ -258,6 +258,7 @@ check "pane right-click kill asks first" \
 check "window right-click kill asks first" \
     "$(tt list-keys 2>/dev/null | grep MouseDown3Status)" "confirm-before"
 check "prefix-armed hints wired" "$(tt show-options -g status-right)" "client_prefix"
+check "status toggle bound on B" "$(tt list-keys -T prefix 2>/dev/null | grep -c 'set -g status')" "1"
 check "hints name the dashboard key" "$(tt show-options -g status-right)" "D=dash"
 tt set -g @tips_prefix_hints off
 fresh_server
