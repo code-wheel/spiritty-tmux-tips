@@ -66,6 +66,7 @@ tips_for_plugin() {
             echo "prefix A  check which AI agents need attention"
             echo "status bar 🤖  ◐ working ❓ needs you ✔ done ✖ error 🔄 spinning"
             echo "window titles carry each agent's AI task label"
+            echo "prefix J  jump to the agent that needs you most"
             echo "watch.sh dashboard  agent overview that renders in tmux -CC apps" ;;
         tmux-sessiontabs)
             echo "click a session tab to switch sessions"
