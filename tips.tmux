@@ -154,6 +154,45 @@ wire_scroll() {
     esac
 }
 
+# @tips_which_key 'menu': pressing the prefix opens a little hotkey
+# menu instead of silently arming — every listed key runs its real
+# binding (commands are read live from the prefix table, so remaps and
+# other plugins' keys stay honest), and pressing the prefix AGAIN
+# inside the menu falls through to the classic raw prefix for muscle
+# memory. Menus render server-side, so the glass shows them to
+# control-mode viewers that never see popups of their own.
+wire_which_key() {
+    [[ "$(get_tmux_option "@tips_which_key" "off")" == "menu" ]] || return 0
+    local pk k desc line cmd
+    local -a items=()
+    pk=$(get_tmux_option "prefix" "C-b")
+    while IFS='|' read -r k desc; do
+        [[ -n "$k" ]] || continue
+        line=$(tmux list-keys -T prefix "$k" 2>/dev/null | head -1)
+        [[ -n "$line" ]] || continue
+        cmd=$(awk '{ for (i = 5; i <= NF; i++) printf "%s%s", $i, (i < NF ? " " : "") }' <<< "$line")
+        [[ -n "$cmd" ]] || continue
+        items+=("$desc" "$k" "$cmd")
+    done <<'EOF'
+D|≡ dashboard
+J|jump to the agent needing you
+A|agent check
+T|tips line on/off
+B|status bar on/off
+/|cheatsheet
+[|scrollback (copy mode)
+c|new window
+z|zoom pane
+d|detach
+EOF
+    (( ${#items[@]} > 0 )) || return 0
+    tmux bind-key -n "$pk" display-menu -T "#[bold]$(human_key "$pk") — hotkeys" \
+        "${items[@]}" \
+        "" \
+        "classic prefix (again = raw)" "$pk" "switch-client -T prefix" \
+        2>/dev/null || true
+}
+
 # While the prefix is armed, show what to press next — the moment a
 # hint is most valuable is the moment the user has committed to a
 # keybinding and is deciding which one.
@@ -186,3 +225,6 @@ wire_safe_menus
 wire_scroll
 wire_save_warning   # after the badge, so the warning stays leftmost
 bind_cheatsheet
+wire_which_key      # LAST: it snapshots live prefix bindings into the
+                    # menu, so every key must already be bound (run
+                    # tips.tmux after other plugins in your conf)

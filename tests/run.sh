@@ -267,6 +267,22 @@ check "pane right-click kill asks first" \
     "$(tt list-keys 2>/dev/null | grep MouseDown3Pane)" "confirm-before"
 check "status right-click offers session rename" \
     "$(tt list-keys 2>/dev/null | grep MouseDown3Status)" "rename-session"
+check_not "which-key off by default: prefix stays raw" \
+    "$(tt list-keys -T root 2>/dev/null | grep 'C-b')" "display-menu"
+tt set -g @tips_which_key menu
+run bash "$ROOT/tips.tmux"
+check "which-key: prefix opens the hotkey menu" \
+    "$(tt list-keys -T root 2>/dev/null | grep 'C-b')" "display-menu"
+check "which-key: menu lists a real binding's command" \
+    "$(tt list-keys -T root 2>/dev/null | grep 'C-b')" "new-window"
+check "which-key: double-prefix falls through to raw prefix" \
+    "$(tt list-keys -T root 2>/dev/null | grep 'C-b')" "switch-client -T prefix"
+tt set -g prefix C-a
+run bash "$ROOT/tips.tmux"
+check "which-key follows a remapped prefix" \
+    "$(tt list-keys -T root 2>/dev/null | grep 'C-a')" "display-menu"
+tt set -g prefix C-b
+tt set -g @tips_which_key off
 check "window right-click kill asks first" \
     "$(tt list-keys 2>/dev/null | grep MouseDown3Status)" "confirm-before"
 check "prefix-armed hints wired" "$(tt show-options -g status-right)" "client_prefix"
