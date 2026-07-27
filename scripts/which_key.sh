@@ -61,6 +61,7 @@ J|jump to the agent needing you
 A|agent check
 T|tips line on/off
 B|status bar on/off
+i|agent labels in the bar on/off
 /|cheatsheet
 [|scrollback (copy mode)
 c|new window
