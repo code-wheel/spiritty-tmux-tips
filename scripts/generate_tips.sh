@@ -72,7 +72,8 @@ tips_for_plugin() {
             echo "click a session tab to switch sessions"
             echo "right-click a session tab  agent details; click to jump" ;;
         tmux-tips)
-            : ;;  # that's us
+            echo "mouse-drag text, release = copied to clipboard (mouse on)"
+            echo "right-click menus: kill always asks y/n first (safe menus)" ;;
     esac
 }
 

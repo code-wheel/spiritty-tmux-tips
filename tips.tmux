@@ -96,7 +96,46 @@ wire_prefix_badge() {
     fi
 }
 
+# When the tips line is hidden (the default), a tiny dim reminder in
+# status-right teaches the key that reveals it. Vanishes automatically
+# while the tips line is up (status raised past the reminder threshold),
+# and @tips_reminder off removes it entirely.
+wire_reminder() {
+    [[ "$(get_tmux_option "@tips_reminder" "on")" == "on" ]] || return 0
+    local key hide reminder status_right
+    key=$(get_tmux_option "@tips_reminder_key" "T")
+    hide=$(get_tmux_option "@tips_reminder_hide_at" "2")
+    reminder="#{?#{==:#{status},${hide}},,#[fg=colour244]${key}=tips#[default] }"
+    status_right=$(get_tmux_option "status-right" "")
+    [[ "$status_right" == *"=tips#"* ]] && return 0
+    tmux set-option -g status-right "${status_right}${reminder}"
+}
+
+# Right-click menus with a SEAT BELT: tmux's stock context menus put
+# "Kill" one slip away from "Rename". These replacements keep the useful
+# actions and make every kill ask first. @tips_safe_kill off restores
+# the stock menus on next server start.
+wire_safe_menus() {
+    [[ "$(get_tmux_option "@tips_safe_kill" "on")" == "on" ]] || return 0
+    tmux bind-key -T root MouseDown3Pane display-menu -t= -T "#[bold]pane" \
+        "Zoom"            z "resize-pane -Z" \
+        "Split right"     "|" "split-window -h -c '#{pane_current_path}'" \
+        "Split down"      "-" "split-window -v -c '#{pane_current_path}'" \
+        "Copy mode"       "[" "copy-mode" \
+        "" \
+        "Kill pane…"      x "confirm-before -p 'kill pane #P? (y/n)' 'kill-pane -t='" \
+        2>/dev/null || true
+    tmux bind-key -T root MouseDown3Status display-menu -t= -T "#[bold]#W" \
+        "Rename window"   r "command-prompt -I '#W' 'rename-window -t= %%'" \
+        "New window"      c "new-window" \
+        "" \
+        "Kill window…"    x "confirm-before -p 'kill window #W? (y/n)' 'kill-window -t='" \
+        2>/dev/null || true
+}
+
 wire_status_right
 wire_prefix_badge
+wire_reminder
+wire_safe_menus
 wire_save_warning   # after the badge, so the warning stays leftmost
 bind_cheatsheet

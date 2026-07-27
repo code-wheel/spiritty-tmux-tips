@@ -232,6 +232,25 @@ check "--write refuses to overwrite (exit 1)" "$rc" "1"
 run "$ROOT/scripts/generate_tips.sh" --force >/dev/null
 check "--force overwrites" "$?" "0"
 
+echo "── reminder & safe menus ──"
+fresh_server
+tt set -g @tips_reminder off
+tt set -g @tips_safe_kill off
+run bash "$ROOT/tips.tmux"
+check_not "reminder off: no hint" "$(tt show-options -g status-right)" "=tips"
+check_not "safe kill off: stock menus" "$(tt list-keys 2>/dev/null | grep MouseDown3Pane)" "confirm-before"
+fresh_server
+run bash "$ROOT/tips.tmux"
+check "reminder wired by default" "$(tt show-options -g status-right)" "=tips"
+check "reminder hides while the tips line is up" "$(tt show-options -g status-right)" '#{?#{==:#{status},2},,'
+run bash "$ROOT/tips.tmux"
+check "reminder not duplicated on reload" \
+    "$(tt show-options -g status-right | grep -o '=tips' | wc -l | tr -d ' ')" "1"
+check "pane right-click kill asks first" \
+    "$(tt list-keys 2>/dev/null | grep MouseDown3Pane)" "confirm-before"
+check "window right-click kill asks first" \
+    "$(tt list-keys 2>/dev/null | grep MouseDown3Status)" "confirm-before"
+
 echo
 echo "════════════════════════════"
 echo "PASS: $PASS   FAIL: $FAIL"
