@@ -250,6 +250,16 @@ tt set -g @tips_scroll_copy off
 run bash "$ROOT/tips.tmux"
 check_not "scroll_copy off: wheel no longer enters copy mode" \
     "$(tt list-keys -T root 2>/dev/null | grep WheelUpPane)" "copy-mode"
+tt set -g @tips_scroll_copy smart
+run bash "$ROOT/tips.tmux"
+check "scroll_copy smart: wheel scrolls via self-exiting copy mode" \
+    "$(tt list-keys -T root 2>/dev/null | grep WheelUpPane)" "copy-mode -e"
+check "scroll_copy smart: full-screen apps keep raw mouse" \
+    "$(tt list-keys -T root 2>/dev/null | grep WheelUpPane)" "alternate_on"
+tt set -g @tips_scroll_copy off
+run bash "$ROOT/tips.tmux"
+check_not "scroll_copy off again unbinds the smart binding" \
+    "$(tt list-keys -T root 2>/dev/null | grep WheelUpPane)" "copy-mode"
 run bash "$ROOT/tips.tmux"
 check "reminder not duplicated on reload" \
     "$(tt show-options -g status-right | grep -o '=tips' | wc -l | tr -d ' ')" "1"

@@ -136,11 +136,21 @@ wire_safe_menus() {
 }
 
 # Touch devices send scroll-momentum wheel events that dump panes into
-# copy mode uninvited (and fight the app's own scrolling). 'off' unbinds
-# wheel-up-enters-copy-mode; scrollback stays on prefix+[ and mouse drag.
+# copy mode uninvited (and fight the app's own scrolling).
+#   on     stock tmux: wheel-up enters copy mode (q to leave)
+#   smart  wheel-up scrolls scrollback via copy-mode -e — it exits by
+#          itself the moment you scroll back to the bottom, so there is
+#          no mode to escape; full-screen apps still get raw mouse
+#   off    unbind entirely; scrollback stays on prefix+[ and mouse drag
 wire_scroll() {
-    [[ "$(get_tmux_option "@tips_scroll_copy" "on")" == "off" ]] || return 0
-    tmux unbind-key -T root WheelUpPane 2>/dev/null || true
+    case "$(get_tmux_option "@tips_scroll_copy" "on")" in
+        off)
+            tmux unbind-key -T root WheelUpPane 2>/dev/null || true ;;
+        smart)
+            tmux bind-key -T root WheelUpPane if-shell -F -t= \
+                '#{?pane_in_mode,1,#{alternate_on}}' \
+                'send-keys -M' 'copy-mode -e ; send-keys -M' ;;
+    esac
 }
 
 # While the prefix is armed, show what to press next — the moment a
