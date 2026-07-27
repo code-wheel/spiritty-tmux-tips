@@ -123,6 +123,7 @@ check "does not lower a bigger status-right-length" "$(tt show-options -g status
 
 echo "── prefix badge ──"
 fresh_server
+tt set -g @tips_prefix_hints off   # isolate the badge's client_prefix
 tt set -g status-right "clock"
 run bash "$ROOT/tips.tmux"
 out=$(tt show-options -g status-right)
@@ -141,6 +142,7 @@ check "badge placeholder substituted in place" "$out" 'LEFT #['
 check_not "badge placeholder not left behind" "$out" '#{tips_prefix_badge}'
 
 fresh_server
+tt set -g @tips_prefix_hints off
 tt set -g @tips_prefix_badge off
 tt set -g status-right "clock"
 run bash "$ROOT/tips.tmux"
@@ -255,6 +257,13 @@ check "pane right-click kill asks first" \
     "$(tt list-keys 2>/dev/null | grep MouseDown3Pane)" "confirm-before"
 check "window right-click kill asks first" \
     "$(tt list-keys 2>/dev/null | grep MouseDown3Status)" "confirm-before"
+check "prefix-armed hints wired" "$(tt show-options -g status-right)" "client_prefix"
+check "hints name the dashboard key" "$(tt show-options -g status-right)" "D=dash"
+tt set -g @tips_prefix_hints off
+fresh_server
+tt set -g @tips_prefix_hints off
+run bash "$ROOT/tips.tmux"
+check_not "hints off: none shown" "$(tt show-options -g status-right)" "D=dash"
 
 echo
 echo "════════════════════════════"

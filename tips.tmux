@@ -143,7 +143,21 @@ wire_scroll() {
     tmux unbind-key -T root WheelUpPane 2>/dev/null || true
 }
 
+# While the prefix is armed, show what to press next — the moment a
+# hint is most valuable is the moment the user has committed to a
+# keybinding and is deciding which one.
+wire_prefix_hints() {
+    local hints seg status_right
+    hints=$(get_tmux_option "@tips_prefix_hints" "D=dash · J=jump · A=agents · /=keys")
+    [[ -n "$hints" && "$hints" != "off" ]] || return 0
+    seg="#{?client_prefix,#[fg=colour244]${hints} #[default],}"
+    status_right=$(get_tmux_option "status-right" "")
+    [[ "$status_right" == *"$seg"* ]] && return 0
+    tmux set-option -g status-right "${seg}${status_right}"
+}
+
 wire_status_right
+wire_prefix_hints
 wire_prefix_badge
 wire_reminder
 wire_safe_menus
