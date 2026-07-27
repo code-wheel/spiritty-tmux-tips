@@ -105,7 +105,9 @@ wire_reminder() {
     local key hide reminder status_right
     key=$(get_tmux_option "@tips_reminder_key" "T")
     hide=$(get_tmux_option "@tips_reminder_hide_at" "2")
-    reminder="#{?#{==:#{status},${hide}},,#[fg=colour244]${key}=tips#[default] }"
+    # Two-way: teaches the key to reveal tips when hidden, and the same
+    # key to hide them while they're up.
+    reminder="#{?#{==:#{status},${hide}},#[fg=colour244]${key}=hide#[default] ,#[fg=colour244]${key}=tips#[default] }"
     status_right=$(get_tmux_option "status-right" "")
     [[ "$status_right" == *"=tips#"* ]] && return 0
     tmux set-option -g status-right "${status_right}${reminder}"
@@ -133,9 +135,18 @@ wire_safe_menus() {
         2>/dev/null || true
 }
 
+# Touch devices send scroll-momentum wheel events that dump panes into
+# copy mode uninvited (and fight the app's own scrolling). 'off' unbinds
+# wheel-up-enters-copy-mode; scrollback stays on prefix+[ and mouse drag.
+wire_scroll() {
+    [[ "$(get_tmux_option "@tips_scroll_copy" "on")" == "off" ]] || return 0
+    tmux unbind-key -T root WheelUpPane 2>/dev/null || true
+}
+
 wire_status_right
 wire_prefix_badge
 wire_reminder
 wire_safe_menus
+wire_scroll
 wire_save_warning   # after the badge, so the warning stays leftmost
 bind_cheatsheet

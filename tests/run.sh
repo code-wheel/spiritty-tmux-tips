@@ -242,7 +242,12 @@ check_not "safe kill off: stock menus" "$(tt list-keys 2>/dev/null | grep MouseD
 fresh_server
 run bash "$ROOT/tips.tmux"
 check "reminder wired by default" "$(tt show-options -g status-right)" "=tips"
-check "reminder hides while the tips line is up" "$(tt show-options -g status-right)" '#{?#{==:#{status},2},,'
+check "reminder flips to =hide while the tips line is up" \
+    "$(tt show-options -g status-right)" "=hide"
+tt set -g @tips_scroll_copy off
+run bash "$ROOT/tips.tmux"
+check_not "scroll_copy off: wheel no longer enters copy mode" \
+    "$(tt list-keys -T root 2>/dev/null | grep WheelUpPane)" "copy-mode"
 run bash "$ROOT/tips.tmux"
 check "reminder not duplicated on reload" \
     "$(tt show-options -g status-right | grep -o '=tips' | wc -l | tr -d ' ')" "1"
