@@ -163,34 +163,18 @@ wire_scroll() {
 # control-mode viewers that never see popups of their own.
 wire_which_key() {
     [[ "$(get_tmux_option "@tips_which_key" "off")" == "menu" ]] || return 0
-    local pk k desc line cmd
-    local -a items=()
+    local pk old
     pk=$(get_tmux_option "prefix" "C-b")
-    while IFS='|' read -r k desc; do
-        [[ -n "$k" ]] || continue
-        line=$(tmux list-keys -T prefix "$k" 2>/dev/null | head -1)
-        [[ -n "$line" ]] || continue
-        cmd=$(awk '{ for (i = 5; i <= NF; i++) printf "%s%s", $i, (i < NF ? " " : "") }' <<< "$line")
-        [[ -n "$cmd" ]] || continue
-        items+=("$desc" "$k" "$cmd")
-    done <<'EOF'
-D|≡ dashboard
-J|jump to the agent needing you
-A|agent check
-T|tips line on/off
-B|status bar on/off
-/|cheatsheet
-[|scrollback (copy mode)
-c|new window
-z|zoom pane
-d|detach
-EOF
-    (( ${#items[@]} > 0 )) || return 0
-    tmux bind-key -n "$pk" display-menu -T "#[bold]$(human_key "$pk") — hotkeys" \
-        "${items[@]}" \
-        "" \
-        "classic prefix (again = raw)" "$pk" "switch-client -T prefix" \
+    # A remapped prefix must not leave the old key hijacked — the bound
+    # key is recorded so reload and --off can find it.
+    old=$(get_tmux_option "@tips_which_key_bound" "")
+    [[ -n "$old" && "$old" != "$pk" ]] && tmux unbind-key -T root "$old" 2>/dev/null
+    # The script builds the menu at PRESS time: session tabs first,
+    # hotkeys read live from the prefix table, so new sessions and
+    # rebinds appear with no reload.
+    tmux bind-key -n "$pk" run-shell "exec $(printf '%q' "$CURRENT_DIR/scripts/which_key.sh")" \
         2>/dev/null || true
+    tmux set-option -g @tips_which_key_bound "$pk"
 }
 
 # While the prefix is armed, show what to press next — the moment a

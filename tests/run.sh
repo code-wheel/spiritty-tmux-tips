@@ -268,21 +268,31 @@ check "pane right-click kill asks first" \
 check "status right-click offers session rename" \
     "$(tt list-keys 2>/dev/null | grep MouseDown3Status)" "rename-session"
 check_not "which-key off by default: prefix stays raw" \
-    "$(tt list-keys -T root 2>/dev/null | grep 'C-b')" "display-menu"
+    "$(tt list-keys -T root 2>/dev/null | grep 'C-b')" "which_key"
 tt set -g @tips_which_key menu
 run bash "$ROOT/tips.tmux"
-check "which-key: prefix opens the hotkey menu" \
-    "$(tt list-keys -T root 2>/dev/null | grep 'C-b')" "display-menu"
-check "which-key: menu lists a real binding's command" \
-    "$(tt list-keys -T root 2>/dev/null | grep 'C-b')" "new-window"
-check "which-key: double-prefix falls through to raw prefix" \
-    "$(tt list-keys -T root 2>/dev/null | grep 'C-b')" "switch-client -T prefix"
+check "which-key: prefix opens the hotkey window" \
+    "$(tt list-keys -T root 2>/dev/null | grep 'C-b')" "which_key.sh"
+tmux -L "$SOCK_NAME" new-session -d -s wsess
+out=$(run "$ROOT/scripts/which_key.sh" --print)
+check "menu lists session tabs" "$out" "wsess|"
+check "menu tabs come first, numbered" "$(head -1 <<< "$out")" "|1|switch-client"
+check "menu shows a live prefix binding" "$out" "new window|c|new-window"
+check "menu offers the raw-prefix escape" "$out" "switch-client -T prefix"
+check "menu can disable itself" "$out" "disable this window|X|"
+tt set -g @tips_menu_exclude wsess
+out=$(run "$ROOT/scripts/which_key.sh" --print)
+check_not "excluded session (the glass) never listed" "$out" "wsess|"
+tt set -g @tips_menu_exclude ""
 tt set -g prefix C-a
 run bash "$ROOT/tips.tmux"
 check "which-key follows a remapped prefix" \
-    "$(tt list-keys -T root 2>/dev/null | grep 'C-a')" "display-menu"
+    "$(tt list-keys -T root 2>/dev/null | grep 'C-a')" "which_key.sh"
+run "$ROOT/scripts/which_key.sh" --off >/dev/null 2>&1
+check "disable restores the raw prefix" \
+    "[$(tt list-keys -T root 2>/dev/null | grep -c 'which_key')]" "[0]"
+check "disable flips the option off" "$(tt show -gv @tips_which_key)" "off"
 tt set -g prefix C-b
-tt set -g @tips_which_key off
 check "window right-click kill asks first" \
     "$(tt list-keys 2>/dev/null | grep MouseDown3Status)" "confirm-before"
 check "prefix-armed hints wired" "$(tt show-options -g status-right)" "client_prefix"
