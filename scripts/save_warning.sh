@@ -40,7 +40,9 @@ fi
 now=${TMUX_TIPS_NOW:-$(date +%s)}
 
 if [[ -z "$dir" || ! -e "$dir/last" ]]; then
-    printf '#[%s]⚠ sessions never saved#[default]' "$style"
+    # Trailing space: the warning is prepended to status-right and needs
+    # a right margin against whatever segment follows.
+    printf '#[%s]⚠ sessions never saved#[default] ' "$style"
     exit 0
 fi
 
@@ -53,4 +55,4 @@ if   (( age >= 86400 )); then human="$((age / 86400))d"
 elif (( age >= 3600 ));  then human="$((age / 3600))h"
 else                          human="$((age / 60))m"
 fi
-printf '#[%s]⚠ not saved %s#[default]' "$style" "$human"
+printf '#[%s]⚠ not saved %s#[default] ' "$style" "$human"
