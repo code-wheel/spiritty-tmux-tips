@@ -135,6 +135,15 @@ wire_safe_menus() {
         2>/dev/null || true
 }
 
+# Touch scrolls that begin near a pane border read as border DRAGS —
+# the top bar suddenly grows and the layout shifts mid-scroll. 'off'
+# unbinds mouse border-resizing entirely (resize keys still work).
+wire_border_drag() {
+    [[ "$(get_tmux_option "@tips_border_drag" "on")" == "off" ]] || return 0
+    tmux unbind-key -T root MouseDrag1Border 2>/dev/null || true
+    tmux unbind-key -T root MouseDragEnd1Border 2>/dev/null || true
+}
+
 # Touch devices send scroll-momentum wheel events that dump panes into
 # copy mode uninvited (and fight the app's own scrolling).
 #   on     stock tmux: wheel-up enters copy mode (q to leave)
@@ -206,6 +215,7 @@ wire_prefix_badge
 wire_reminder
 wire_safe_menus
 wire_scroll
+wire_border_drag
 wire_save_warning   # after the badge, so the warning stays leftmost
 bind_cheatsheet
 wire_which_key      # LAST: it snapshots live prefix bindings into the
