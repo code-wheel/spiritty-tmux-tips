@@ -63,12 +63,14 @@ tips_for_plugin() {
         tmux-fzf)
             echo "prefix F  fzf menu for windows/sessions/panes" ;;
         tmux-aquarium)
-            echo "prefix A  check which AI agents need attention"
-            echo "status bar 🤖  ◐ working ❓ needs you ✔ done ✖ error 🔄 spinning"
-            echo "window titles carry each agent's AI task label"
+            echo "tabs wear each agent's task label — the badge says who's working"
+            echo "tap your own tab: its windows drop down (✕ arms close)"
+            echo "a » tab hides more agents — tap to fan them out"
+            echo "dashboard tree: ↕ moves ›, enter opens, x x closes a row"
             echo "prefix J  jump to the agent that needs you most"
-            echo "watch.sh dashboard  agent overview that renders in tmux -CC apps"
-            echo "dashboard ⚙  settings: space changes, s saves, q back to dashboard" ;;
+            echo "prefix P  next preset · prefix i  AI labels on/off"
+            echo "drag the top bar taller for the full verdict + trajectory"
+            echo "dashboard ⚙  settings: space changes, s saves, q back" ;;
         tmux-sessiontabs)
             echo "click a session tab to switch sessions"
             echo "right-click a session tab  agent details; click to jump" ;;
