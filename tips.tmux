@@ -119,7 +119,12 @@ wire_reminder() {
 # the stock menus on next server start.
 wire_safe_menus() {
     [[ "$(get_tmux_option "@tips_safe_kill" "on")" == "on" ]] || return 0
+    # Paste rides the menu because there is no other mouse path to it:
+    # ctrl+V goes to the app, and mouse mode swallows the terminal's
+    # own right-click paste. paste_clip.sh reads the SYSTEM clipboard
+    # (tmux-buffer fallback over SSH) and pastes bracketed.
     tmux bind-key -T root MouseDown3Pane display-menu -t= -T "#[bold]pane" \
+        "Paste"           p "run-shell \"$CURRENT_DIR/scripts/paste_clip.sh '#{pane_id}'\"" \
         "Zoom"            z "resize-pane -Z" \
         "Split right"     "|" "split-window -h -c '#{pane_current_path}'" \
         "Split down"      "-" "split-window -v -c '#{pane_current_path}'" \

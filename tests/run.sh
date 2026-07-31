@@ -265,6 +265,33 @@ check "reminder not duplicated on reload" \
     "$(tt show-options -g status-right | grep -o '=tips' | wc -l | tr -d ' ')" "1"
 check "pane right-click kill asks first" \
     "$(tt list-keys 2>/dev/null | grep MouseDown3Pane)" "confirm-before"
+check "pane right-click menu carries Paste" \
+    "$(tt list-keys 2>/dev/null | grep MouseDown3Pane)" "paste_clip.sh"
+
+echo "── right-click paste: system clipboard reaches the pane ──"
+# A PATH shim stands in for xclip so the test never reads the real
+# clipboard; DISPLAY is set (any value) so the self-heal stays out
+# of the way and the shim is chosen.
+mkdir -p "$WORK/bin"
+printf '#!/usr/bin/env bash\nprintf "hello-from-the-clipboard"\n' > "$WORK/bin/xclip"
+chmod +x "$WORK/bin/xclip"
+fresh_server
+P=$(tt display -p '#{pane_id}')
+PATH="$WORK/bin:$PATH" DISPLAY=:99 WAYLAND_DISPLAY= TMUX="$SOCK_PATH,0,0" \
+    bash "$ROOT/scripts/paste_clip.sh" "$P"
+sleep 0.7
+check "clipboard text lands in the pane" \
+    "$(tt capture-pane -p -t "$P" | tr -d '\n')" "hello-from-the-clipboard"
+# Over SSH there is no display and no clipboard tool: the tmux buffer
+# is the fallback truth.
+fresh_server
+P=$(tt display -p '#{pane_id}')
+tt set-buffer "buffer-fallback-text"
+PATH="/usr/bin:/bin" DISPLAY= WAYLAND_DISPLAY= TIPS_NO_DISPLAY_HEAL=1 TMUX="$SOCK_PATH,0,0" \
+    bash "$ROOT/scripts/paste_clip.sh" "$P"
+sleep 0.7
+check "no clipboard reachable: tmux buffer pastes instead" \
+    "$(tt capture-pane -p -t "$P" | tr -d '\n')" "buffer-fallback-text"
 check_not "which-key off by default: prefix stays raw" \
     "$(tt list-keys -T root 2>/dev/null | grep 'C-b')" "which_key"
 tt set -g @tips_which_key menu
