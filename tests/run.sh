@@ -241,22 +241,14 @@ check "detects extrakto" "$out" "extrakto"
 check "detects resurrect" "$out" "restore saved sessions"
 check_not "silent on unknown plugins" "$out" "unknown-plugin"
 
-mkdir -p "$WORK/plugins/tmux-aquarium"
-out=$(run "$ROOT/scripts/generate_tips.sh")
-check "old name tmux-aquarium still gets runwatch tips" "$out" "prefix J  jump"
-mv "$WORK/plugins/tmux-aquarium" "$WORK/plugins/runwatch"
+mkdir -p "$WORK/plugins/runwatch"
 out=$(run "$ROOT/scripts/generate_tips.sh")
 check "detects runwatch" "$out" "# ── runwatch ──"
 check "runwatch: prefix A" "$out" "prefix A  every agent"
 for off in "prefix P" "prefix i" "task label" "dashboard tree" "drag the top bar"; do
     check_not "runwatch: no tip for off-by-default '$off'" "$out" "$off"
 done
-ln -s runwatch "$WORK/plugins/tmux-aquarium"
-out=$(run "$ROOT/scripts/generate_tips.sh")
-needle="prefix J  jump"; one=${out//"$needle"/}
-check "runwatch plus a tmux-aquarium link: listed once" "$(( (${#out} - ${#one}) / ${#needle} ))" "1"
-check_not "no tmux-aquarium section beside runwatch" "$out" "── tmux-aquarium ──"
-rm -rf "$WORK/plugins/runwatch" "$WORK/plugins/tmux-aquarium"
+rm -rf "$WORK/plugins/runwatch"
 
 tt set -g @tips_file "$WORK/gen-tips.txt"
 run "$ROOT/scripts/generate_tips.sh" --write >/dev/null

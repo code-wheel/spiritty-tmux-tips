@@ -62,7 +62,7 @@ tips_for_plugin() {
             echo "prefix Ctrl-f  search for files in output (copycat)" ;;
         tmux-fzf)
             echo "prefix F  fzf menu for windows/sessions/panes" ;;
-        runwatch|tmux-aquarium)
+        runwatch)
             echo "prefix A  every agent, with a one-line reason"
             echo "prefix J  jump to the agent that needs you most"
             echo "status bar 🤖  ◐ working ❓ needs you ✔ done ✖ error 🔄 spinning"
@@ -88,8 +88,6 @@ generate() {
     for dir in "$plugins_path"/*/; do
         [[ -d "$dir" ]] || continue
         name=$(basename "$dir")
-        # runwatch's old name may be left as a link to it: list it once.
-        [[ $name == tmux-aquarium && -d $plugins_path/runwatch ]] && continue
         section=$(tips_for_plugin "$name")
         if [[ -n "$section" ]]; then
             echo
