@@ -25,6 +25,11 @@ printf '#!/bin/sh\nexec %s -f /dev/null "$@"\n' "$(command -v tmux)" > "$WORK/sh
 chmod +x "$WORK/shim/tmux"
 PATH="$WORK/shim:$PATH"
 
+# A new tmux server picks vi copy-mode keys when EDITOR or VISUAL holds
+# "vi" (npx sets EDITOR=vi). The mouse-drag checks expect the default
+# emacs keys, so no scratch server may see either variable.
+unset EDITOR VISUAL
+
 # Every tmux/script invocation is pointed at the scratch server via $TMUX.
 tt()  { TMUX="$SOCK_PATH,0,0" tmux "$@"; }
 run() { TMUX="$SOCK_PATH,0,0" TMUX_TIPS_NOW="${NOW:-}" "$@"; }
