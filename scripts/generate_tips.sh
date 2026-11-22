@@ -77,7 +77,8 @@ tips_for_plugin() {
         tmux-tips)
             echo "mouse-drag text, release = copied to clipboard (mouse on)"
             echo "scrolled back? the status line says how to leave copy mode"
-            echo "right-click menus: kill always asks y/n first (safe menus)" ;;
+            echo "right-click menus: kill always asks y/n first (safe menus)"
+            echo "stuck in copy mode? right-click: the last item leaves it" ;;
     esac
 }
 

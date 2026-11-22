@@ -123,15 +123,26 @@ wire_safe_menus() {
     # ctrl+V goes to the app, and mouse mode swallows the terminal's
     # own right-click paste. paste_clip.sh reads the SYSTEM clipboard
     # (tmux-buffer fallback over SSH) and pastes bracketed.
-    tmux bind-key -T root MouseDown3Pane display-menu -t= -T "#[bold]pane" \
-        "Paste"           p "run-shell \"$CURRENT_DIR/scripts/paste_clip.sh '#{pane_id}'\"" \
-        "Zoom"            z "resize-pane -Z" \
-        "Split right"     "|" "split-window -h -c '#{pane_current_path}'" \
-        "Split down"      "-" "split-window -v -c '#{pane_current_path}'" \
-        "Copy mode"       "[" "copy-mode" \
-        "" \
-        "Kill pane…"      x "confirm-before -p 'kill pane #P? (y/n)' 'kill-pane -t='" \
-        2>/dev/null || true
+    local -a items=(
+        "Paste"           p "run-shell \"$CURRENT_DIR/scripts/paste_clip.sh '#{pane_id}'\""
+        "Zoom"            z "resize-pane -Z"
+        "Split right"     "|" "split-window -h -c '#{pane_current_path}'"
+        "Split down"      "-" "split-window -v -c '#{pane_current_path}'"
+        "Copy mode"       "[" "copy-mode"
+        ""
+        "Kill pane…"      x "confirm-before -p 'kill pane #P? (y/n)' 'kill-pane -t='"
+    )
+    # A pane in copy mode (or any mode) also gets a way out at the
+    # bottom, since q is easy to forget. copy-mode -q leaves every mode;
+    # send-keys -X cancel only works in copy mode. Out of a mode the menu
+    # is exactly the list above. Right-clicks in copy mode land here too:
+    # the copy-mode tables have no MouseDown3Pane of their own.
+    local base inmode a sq="'" esc="'\"'\"'"
+    base="display-menu -t= -T '#[bold]pane'"
+    for a in "${items[@]}"; do base+=" '${a//$sq/$esc}'"; done
+    inmode="$base '' 'Exit #{s/-mode//:pane_mode} mode' q 'copy-mode -q'"
+    tmux bind-key -T root MouseDown3Pane if-shell -F -t= '#{pane_in_mode}' \
+        "$inmode" "$base" 2>/dev/null || true
     tmux bind-key -T root MouseDown3Status display-menu -t= -T "#[bold]#W" \
         "Rename window"   r "command-prompt -I '#W' 'rename-window -t= %%'" \
         "New window"      c "new-window" \

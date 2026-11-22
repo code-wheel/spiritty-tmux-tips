@@ -31,6 +31,10 @@ installed.
   save is older than a threshold. Invisible when healthy: a warning you see
   every day stops being a warning. Continuum fails silently if something
   overwrites `status-right`; this catches it before a crash does.
+- **Right-click menu** on a pane: Paste, Zoom, splits, copy mode, and a kill
+  that asks y/n first. While the pane is in copy mode (or any mode), the
+  last item is "Exit copy mode" (`q`), so you can get out without
+  remembering the key.
 - No daemons, no state, no dependencies. Which tip shows is pure clock math.
 
 ## Install
@@ -81,6 +85,8 @@ set -g @tips_copy_exit 'banner'                      # while a pane is in copy m
                                                      # status line says how to leave.
                                                      # 'easy' also makes Esc and a plain
                                                      # click leave; 'off' is stock tmux
+set -g @tips_safe_kill 'on'                          # the right-click menus above; 'off'
+                                                     # keeps tmux's stock menus
 ```
 
 Setting an option to an empty string is respected (it disables the prefix or

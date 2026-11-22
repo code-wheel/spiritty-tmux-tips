@@ -16,6 +16,15 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Every tmux call in the suite, scripts included, gets -f /dev/null. If a
+# scratch server dies mid-run (tmux 3.5a can crash), commands like
+# list-keys start a new one, and without this it would load the user's
+# own ~/.tmux.conf and plugins.
+mkdir -p "$WORK/shim"
+printf '#!/bin/sh\nexec %s -f /dev/null "$@"\n' "$(command -v tmux)" > "$WORK/shim/tmux"
+chmod +x "$WORK/shim/tmux"
+PATH="$WORK/shim:$PATH"
+
 # Every tmux/script invocation is pointed at the scratch server via $TMUX.
 tt()  { TMUX="$SOCK_PATH,0,0" tmux "$@"; }
 run() { TMUX="$SOCK_PATH,0,0" TMUX_TIPS_NOW="${NOW:-}" "$@"; }
@@ -288,7 +297,7 @@ check "clipboard text lands in the pane" \
 fresh_server
 P=$(tt display -p '#{pane_id}')
 tt set-buffer "buffer-fallback-text"
-PATH="/usr/bin:/bin" DISPLAY= WAYLAND_DISPLAY= TIPS_NO_DISPLAY_HEAL=1 TMUX="$SOCK_PATH,0,0" \
+PATH="$WORK/shim:/usr/bin:/bin" DISPLAY= WAYLAND_DISPLAY= TIPS_NO_DISPLAY_HEAL=1 TMUX="$SOCK_PATH,0,0" \
     bash "$ROOT/scripts/paste_clip.sh" "$P"
 sleep 0.7
 check "no clipboard reachable: tmux buffer pastes instead" \
@@ -426,6 +435,56 @@ check "drag copies and leaves (stock binding)" "$(clip)|$(in_mode)" "row173 alph
 tt choose-tree; sleep 0.3
 check_not "session picker is not copy mode: no banner" "$(bar)" "to leave"
 tt send-keys q
+
+echo "── right-click menu: a way out of copy mode ──"
+# The menu opens on the press; a release off an item would close it,
+# so menu_open sends the press only. Then the menu is read off the
+# screen and its item clicked, so nothing but the menu can do the work.
+screen() { tmux -L "$OUTER" capture-pane -p; }
+menu_open() { mouse 2 20 10 M; sleep 0.4; }
+menu_close() { tmux -L "$OUTER" send-keys Escape; sleep 0.3; }
+click_text() {  # click_text <text>: click the first cell of text on screen
+    local row col
+    row=$(screen | grep -n -m1 -F "$1" | cut -d: -f1)
+    [[ -n "$row" ]] || return 1
+    col=$(screen | sed -n "${row}p" | awk -v t="$1" '{print index($0, t)}')
+    # awk counts bytes; the box border before the text is 3 bytes, 1 cell
+    col=$(( col - 2 * $(screen | sed -n "${row}p" | cut -b "1-$col" | grep -o '│' | wc -l) ))
+    click "$col" "$row"
+}
+menu_open
+m=$(screen)
+check "out of a mode: the menu is as before" "$m" "Kill pane…"
+check_not "out of a mode: no exit item" "$m" "Exit"
+check "out of a mode: Kill pane is the last row" \
+    "$(grep -E '[│├]' <<< "$m" | tail -1)" "Kill pane…"
+menu_close
+check "out of a mode: Escape closes the menu" "$(in_mode)" "0"
+scroll_back
+menu_open
+m=$(screen)
+check "in copy mode: exit item at the bottom" \
+    "$(grep -E '│' <<< "$m" | tail -1)" "Exit copy mode (q)"
+check "in copy mode: a line splits it off from Kill pane" \
+    "$(grep -E '[│├]' <<< "$m" | tail -3 | grep -oE '│ [^│]+│|├─+┤' | tr -d '\n ')" \
+    "│Killpane…(x)│├────────────────────┤│Exitcopymode(q)│"
+click_text "Exit copy mode"; wait_mode 0
+check "clicking the item leaves copy mode" "$(in_mode)" "0"
+check_not "the menu closes with it" "$(screen)" "Exit copy mode"
+scroll_back
+menu_open
+click_text "Kill pane…"; sleep 0.3
+check "in copy mode: the shared items still run (kill asks first)" "$(bar)" "kill pane 0? (y/n)"
+tmux -L "$OUTER" send-keys n; sleep 0.3
+check "answering n keeps the pane" "$(tt display -p '#{window_panes}')" "1"
+menu_open
+tmux -L "$OUTER" send-keys q; wait_mode 0
+check "pressing q in the menu leaves copy mode" "$(in_mode)" "0"
+tt choose-tree; sleep 0.3
+menu_open
+check "in the session picker the item names that mode" "$(screen)" "Exit tree mode (q)"
+click_text "Exit tree mode"; wait_mode 0
+check "and leaves it (send-keys -X cancel would not)" "$(in_mode)" "0"
 
 real_client easy
 scroll_back
