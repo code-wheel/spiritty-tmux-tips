@@ -62,15 +62,12 @@ tips_for_plugin() {
             echo "prefix Ctrl-f  search for files in output (copycat)" ;;
         tmux-fzf)
             echo "prefix F  fzf menu for windows/sessions/panes" ;;
-        tmux-aquarium)
-            echo "tabs wear each agent's task label — the badge says who's working"
-            echo "tap your own tab: its windows drop down (✕ arms close)"
-            echo "a » tab hides more agents — tap to fan them out"
-            echo "dashboard tree: ↕ moves ›, enter opens, x x closes a row"
+        runwatch|tmux-aquarium)
+            echo "prefix A  every agent, with a one-line reason"
             echo "prefix J  jump to the agent that needs you most"
-            echo "prefix P  next preset · prefix i  AI labels on/off"
-            echo "drag the top bar taller for the full verdict + trajectory"
-            echo "dashboard ⚙  settings: space changes, s saves, q back" ;;
+            echo "status bar 🤖  ◐ working ❓ needs you ✔ done ✖ error 🔄 spinning"
+            echo "✔ stays green until you visit that pane"
+            echo "runwatch extras (dashboard, labels, drive mode): one option each, see its README" ;;
         tmux-sessiontabs)
             echo "click a session tab to switch sessions"
             echo "right-click a session tab  agent details; click to jump" ;;
@@ -91,6 +88,8 @@ generate() {
     for dir in "$plugins_path"/*/; do
         [[ -d "$dir" ]] || continue
         name=$(basename "$dir")
+        # runwatch's old name may be left as a link to it: list it once.
+        [[ $name == tmux-aquarium && -d $plugins_path/runwatch ]] && continue
         section=$(tips_for_plugin "$name")
         if [[ -n "$section" ]]; then
             echo

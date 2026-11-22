@@ -23,7 +23,7 @@ installed.
 - **Tip generator** — builds your tips file from tmux itself: core bindings
   (using your real keys where detectable) plus the keybindings of every
   plugin you have installed (resurrect, extrakto, sessionist, logging,
-  fzf-url, yank, and more).
+  fzf-url, yank, runwatch, and more).
 - **Cheatsheet popup** — `prefix + /` opens a scrollable reference in a popup
   (`q` closes). Plain text file, fully yours to edit.
 - **Stale-save watchdog** (optional, off by default) — if you use
