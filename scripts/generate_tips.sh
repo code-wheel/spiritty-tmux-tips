@@ -76,6 +76,7 @@ tips_for_plugin() {
             echo "right-click a session tab  agent details; click to jump" ;;
         tmux-tips)
             echo "mouse-drag text, release = copied to clipboard (mouse on)"
+            echo "scrolled back? the status line says how to leave copy mode"
             echo "right-click menus: kill always asks y/n first (safe menus)" ;;
     esac
 }

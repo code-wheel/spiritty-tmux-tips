@@ -167,6 +167,53 @@ wire_scroll() {
     esac
 }
 
+# Copy mode freezes the pane, and nothing on screen says why or how to
+# get out. While the active pane is in copy mode, the far right of the
+# status line says how to leave. tmux redraws the status line by itself
+# the moment a mode starts or ends, so there is no hook and no wait.
+#   banner  (default) the banner only
+#   easy    the banner, and Escape and a plain click leave as well
+#   off     stock tmux
+# The banner rides the end of status-format[0], not status-right: it is
+# never cut by status-right-length, narrow clients keep it (tmux trims
+# the right side from its left), and status-right is left alone.
+# It hides while a selection is up, so a mouse drag does not flash it.
+copy_banner() {  # the status segment for one set of leave keys
+    printf '%s' "#{?#{&&:#{m/r:(copy|view)-mode,#{pane_mode}},#{!=:#{selection_present},1}},#[#{mode-style}] scrolled back · to leave: $1 #[default],}"
+}
+
+wire_copy_exit() {
+    local level keys k old fmt t
+    level=$(get_tmux_option "@tips_copy_exit" "banner")
+    case "$level" in
+        banner) keys="q" ;;
+        easy)   keys="q#, Esc or click" ;;
+        *)      keys="" ;;
+    esac
+    old=$(tmux show-option -gqv "status-format[0]")
+    [[ -n "$old" ]] || return 0
+    # Drop the banner an earlier load left first: a changed level never
+    # shows two of them, and 'off' takes it away.
+    fmt=$old
+    for k in "q" "q#, Esc or click"; do
+        fmt=${fmt//"$(copy_banner "$k")"/}
+    done
+    [[ -z "$keys" ]] || fmt="${fmt}$(copy_banner "$keys")"
+    [[ "$fmt" == "$old" ]] || tmux set-option -g "status-format[0]" "$fmt"
+
+    [[ "$level" == "easy" ]] || return 0
+    for t in copy-mode copy-mode-vi; do
+        tmux bind-key -T "$t" Escape send-keys -X cancel
+        # A plain click leaves, but a beat later: a drag or a second
+        # click must still land on the scrolled text, not on the bottom
+        # of the pane. The second click selects its word at once, and
+        # that selection is what calls the leave off.
+        tmux bind-key -T "$t" SecondClick1Pane "select-pane ; send-keys -X select-word"
+        tmux bind-key -T "$t" MouseUp1Pane run-shell -b -d 0.35 -C \
+            "if -F -t '#{pane_id}' '##{?selection_present,0,##{pane_in_mode}}' 'copy-mode -q -t #{pane_id}'"
+    done 2>/dev/null || true
+}
+
 # @tips_which_key 'menu': pressing the prefix opens a little hotkey
 # menu instead of silently arming — every listed key runs its real
 # binding (commands are read live from the prefix table, so remaps and
@@ -220,6 +267,7 @@ wire_prefix_badge
 wire_reminder
 wire_safe_menus
 wire_scroll
+wire_copy_exit
 wire_border_drag
 wire_save_warning   # after the badge, so the warning stays leftmost
 bind_cheatsheet

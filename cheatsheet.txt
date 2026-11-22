@@ -24,7 +24,8 @@ PANES
   prefix { / }      swap panes
 
 COPY & PASTE
-  prefix [          enter copy mode   (q to leave)
+  prefix [          enter copy mode   (q to leave; the status line says so)
+  shift + drag      the terminal's own selection, no copy mode
      Space / Enter  start / finish selection
      /  or  ?       search down / up
   prefix ]          paste buffer

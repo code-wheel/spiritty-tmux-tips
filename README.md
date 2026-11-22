@@ -77,6 +77,10 @@ set -g @tips_cheatsheet_file '~/.config/tmux/cheatsheet.txt'
 set -g @tips_save_warning ''                         # e.g. '2h', '90m', '1d' — warn when
                                                      # resurrect save is older than this
 set -g @tips_save_warning_style 'fg=red,bold'
+set -g @tips_copy_exit 'banner'                      # while a pane is in copy mode, the
+                                                     # status line says how to leave.
+                                                     # 'easy' also makes Esc and a plain
+                                                     # click leave; 'off' is stock tmux
 ```
 
 Setting an option to an empty string is respected (it disables the prefix or

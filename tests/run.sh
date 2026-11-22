@@ -11,6 +11,7 @@ PASS=0 FAIL=0
 
 cleanup() {
     tmux -L "$SOCK_NAME" kill-server 2>/dev/null
+    tmux -L "$SOCK_NAME-outer" kill-server 2>/dev/null
     rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -328,6 +329,133 @@ fresh_server
 tt set -g @tips_prefix_hints off
 run bash "$ROOT/tips.tmux"
 check_not "hints off: none shown" "$(tt show-options -g status-right)" "D=dash"
+
+echo "── copy exit: wiring ──"
+fresh_server
+stock_format=$(tt show-options -gv 'status-format[0]')
+tt set -g status-right "clock"
+run bash "$ROOT/tips.tmux"
+fmt=$(tt show-options -gv 'status-format[0]')
+check "banner wired by default" "$fmt" "to leave: q #[default]"
+check "banner wears the copy-mode colours" "$fmt" '#[#{mode-style}]'
+check "banner is for copy and view mode only" "$fmt" '(copy|view)-mode'
+check_not "default banner promises only q" "$fmt" "Esc or click"
+check_not "banner stays out of status-right" "$(tt show-options -gv status-right)" "to leave"
+check_not "default level leaves the click alone" \
+    "$(tt list-keys -T copy-mode-vi 2>/dev/null | grep MouseUp1Pane)" "copy-mode -q"
+run bash "$ROOT/tips.tmux"
+fmt=$(tt show-options -gv 'status-format[0]')
+check "banner not doubled on reload" "$(grep -o 'to leave: ' <<< "$fmt" | wc -l | tr -d ' ')" "1"
+tt set -g @tips_copy_exit easy
+run bash "$ROOT/tips.tmux"
+fmt=$(tt show-options -gv 'status-format[0]')
+check "easy: banner names Esc and click" "$fmt" "to leave: q#, Esc or click #[default]"
+check "easy: the new banner replaces the old one" "$(grep -o 'to leave: ' <<< "$fmt" | wc -l | tr -d ' ')" "1"
+for table in copy-mode copy-mode-vi; do
+    keys=$(tt list-keys -T "$table" 2>/dev/null)
+    check "easy ($table): Escape leaves" "$(grep -E ' Escape +' <<< "$keys")" "send-keys -X cancel"
+    check "easy ($table): a click leaves" "$(grep MouseUp1Pane <<< "$keys")" "copy-mode -q"
+    check "easy ($table): a second click selects its word" \
+        "$(grep SecondClick1Pane <<< "$keys")" "select-word"
+done
+tt set -g @tips_copy_exit off
+run bash "$ROOT/tips.tmux"
+check "off: status line is stock again" \
+    "$([[ "$(tt show-options -gv 'status-format[0]')" == "$stock_format" ]] && echo stock)" "stock"
+fresh_server
+tt set -g @tips_copy_exit off
+run bash "$ROOT/tips.tmux"
+check_not "off from the start: no banner" "$(tt show-options -gv 'status-format[0]')" "to leave"
+
+echo "── copy exit: a real client, real mouse events ──"
+# The status line only renders for an attached client, and mouse events
+# only arrive from one. So a client attaches from inside a pane of a
+# second scratch server, and the mouse is typed into it as raw SGR
+# sequences. The pane under test shows numbered rows; 29 fit.
+OUTER="$SOCK_NAME-outer"
+printf 'for i in $(seq 1 200); do echo "row$i alpha$i beta$i"; done\nexec cat\n' > "$WORK/rows.sh"
+real_client() {  # real_client <@tips_copy_exit level>
+    tmux -L "$OUTER" kill-server 2>/dev/null
+    tmux -L "$SOCK_NAME" kill-server 2>/dev/null
+    tmux -L "$SOCK_NAME" -f /dev/null new-session -d -x 100 -y 30 "bash $WORK/rows.sh"
+    tt set -g mouse on
+    tt set -g status-interval 0      # no periodic redraw to lean on
+    tt set -g status-right "clock"
+    tt set -g @tips_status off       # a short bar: the banner must sit
+    tt set -g @tips_reminder off     # beside what is there, not push it
+    tt set -g @tips_copy_exit "$1"
+    tt set -s copy-command "cat > $WORK/clip.out"
+    run bash "$ROOT/tips.tmux"
+    tmux -L "$OUTER" -f /dev/null new-session -d -x 100 -y 30 \
+        "env -u TMUX tmux -L $SOCK_NAME attach"
+    sleep 0.8
+}
+mouse() {  # mouse <button> <x> <y> <M=press|m=release>
+    tmux -L "$OUTER" send-keys -l "$(printf '\033[<%s;%s;%s%s' "$1" "$2" "$3" "$4")"
+}
+click()  { mouse 0 "$1" "$2" M; sleep 0.05; mouse 0 "$1" "$2" m; }
+drag_row() {  # hold button 1 across the first 15 cells of row 1 (emacs-style
+              # selection stops short of the cursor cell, hence 16); no release
+    mouse 0 1 1 M; sleep 0.05; mouse 32 2 1 M; sleep 0.05; mouse 32 16 1 M
+}
+bar()    { tmux -L "$OUTER" capture-pane -p | tail -1; }
+top_row() { tmux -L "$OUTER" capture-pane -p | head -1 | cut -d' ' -f1; }
+in_mode() { tt display -p '#{pane_in_mode}'; }
+wait_mode() {  # wait_mode <0|1>: poll up to 3s for the pane to be in/out of a mode
+    local n=30
+    while (( n-- > 0 )); do [[ "$(in_mode)" == "$1" ]] && return 0; sleep 0.1; done
+    return 1
+}
+scroll_back() { tt copy-mode -e; tt send-keys -X -N 5 scroll-up; sleep 0.3; }
+clip() { cat "$WORK/clip.out" 2>/dev/null; }
+
+real_client banner
+check "at rest: the bar is as usual" "$(bar)" "clock"
+check_not "at rest: no banner" "$(bar)" "to leave"
+check "at rest: bottom of the output on screen" "$(top_row)" "row173"
+scroll_back
+check "scrolled back: the banner says how to leave" "$(bar)" "scrolled back · to leave: q"
+check "scrolled back: the rest of the bar is still there" "$(bar)" "clock"
+tt send-keys -X cancel; sleep 0.3
+check_not "banner goes the moment copy mode ends" "$(bar)" "to leave"
+drag_row; sleep 0.4
+check "mid-drag: a selection is up" "$(in_mode)$(tt display -p '#{selection_present}')" "11"
+check_not "mid-drag: the banner does not flash" "$(bar)" "to leave"
+mouse 0 16 1 m; wait_mode 0; sleep 0.2
+check "drag copies and leaves (stock binding)" "$(clip)|$(in_mode)" "row173 alpha173|0"
+tt choose-tree; sleep 0.3
+check_not "session picker is not copy mode: no banner" "$(bar)" "to leave"
+tt send-keys q
+
+real_client easy
+scroll_back
+check "easy: banner names every way out" "$(bar)" "scrolled back · to leave: q, Esc or click"
+check "easy: scrolled 5 rows up" "$(top_row)" "row168"
+click 8 1; sleep 0.15
+check "easy: a click waits a beat (it may be a double-click)" "$(in_mode)" "1"
+wait_mode 0
+check "easy: a click leaves" "$(in_mode)" "0"
+sleep 0.2
+check_not "easy: banner gone after the click" "$(bar)" "to leave"
+scroll_back
+tmux -L "$OUTER" send-keys Escape; wait_mode 0
+check "easy: Escape leaves" "$(in_mode)" "0"
+rm -f "$WORK/clip.out"; scroll_back
+drag_row; sleep 0.05; mouse 0 16 1 m
+wait_mode 0; sleep 0.2
+check "easy: a drag still copies the scrolled-back text" "$(clip)|$(in_mode)" "row168 alpha168|0"
+rm -f "$WORK/clip.out"; scroll_back
+click 8 1; sleep 0.08; click 8 1; sleep 0.9; wait_mode 0; sleep 0.2
+check "easy: a double-click still copies the scrolled-back word" "$(clip)|$(in_mode)" "alpha168|0"
+rm -f "$WORK/clip.out"; scroll_back
+click 8 1; sleep 0.08; click 8 1; sleep 0.08; click 8 1; sleep 0.6; wait_mode 0; sleep 0.2
+check "easy: a triple-click still copies the scrolled-back line" "$(clip)|$(in_mode)" "row168 alpha168 beta168|0"
+tt copy-mode; tt send-keys -X begin-selection; tt send-keys -X cursor-left
+click 8 1; sleep 0.8
+check "easy: a click does not throw away a keyboard selection" \
+    "$(in_mode)$(tt display -p '#{selection_present}')" "11"
+tt send-keys -X cancel
+tmux -L "$OUTER" kill-server 2>/dev/null
 
 echo
 echo "════════════════════════════"
