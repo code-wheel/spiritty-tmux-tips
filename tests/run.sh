@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tmux-tips test suite. Runs against throwaway tmux servers on private
+# deskblock tips (once tmux-tips): the test suite. Runs against throwaway tmux servers on private
 # sockets — never touches a real session. Exit 0 = all green.
 
 set -u
@@ -249,6 +249,13 @@ for off in "prefix P" "prefix i" "task label" "dashboard tree" "drag the top bar
     check_not "runwatch: no tip for off-by-default '$off'" "$out" "$off"
 done
 rm -rf "$WORK/plugins/runwatch"
+
+# installed under their deskblock names (2026-12-05), the two plugins are still known
+mkdir -p "$WORK/plugins/deskblock-tmux-tabs" "$WORK/plugins/deskblock-tmux-tips"
+out=$(run "$ROOT/scripts/generate_tips.sh")
+check "detects deskblock tabs by its new folder name" "$out" "click a session tab to switch sessions"
+check "detects deskblock tips by its new folder name" "$out" "kill always asks y/n first"
+rm -rf "$WORK/plugins/deskblock-tmux-tabs" "$WORK/plugins/deskblock-tmux-tips"
 
 tt set -g @tips_file "$WORK/gen-tips.txt"
 run "$ROOT/scripts/generate_tips.sh" --write >/dev/null

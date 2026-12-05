@@ -1,8 +1,12 @@
-# tmux-tips 💡
+# deskblock tips for tmux 💡
 
 **Learn your tmux bindings by osmosis.** A tiny plugin that shows one rotating
 hotkey tip in the status bar you already have — zero screen cost, zero
 keystrokes, no popup to remember to open.
+
+*Part of [deskblock](https://deskblock.com): see at a glance what needs you, on Windows and in tmux. Its sibling,
+[deskblock tabs](https://github.com/code-wheel/deskblock-tmux-tabs), puts every session on one line. It was called
+tmux-tips; its options keep their `@tips_` names, so a setup made for it goes on working.*
 
 ```
 [codex] [main] [resume]          💡 prefix Tab  grab word/path/URL from output  21:04
@@ -42,13 +46,13 @@ installed.
 With [TPM](https://github.com/tmux-plugins/tpm):
 
 ```tmux
-set -g @plugin 'YOURUSER/tmux-tips'
+set -g @plugin 'code-wheel/deskblock-tmux-tips'
 ```
 
 Press `prefix + I` to install. Then generate your personal tips file:
 
 ```sh
-~/.tmux/plugins/tmux-tips/scripts/generate_tips.sh --write
+~/.tmux/plugins/deskblock-tmux-tips/scripts/generate_tips.sh --write
 ```
 
 Re-run it with `--force` after installing new plugins, or just edit
@@ -137,7 +141,7 @@ Ideas under consideration — issues and PRs welcome:
 ## FAQ
 
 **How is this different from tmux-which-key or a command palette?**
-Those are *lookup* tools — great when you know something exists. tmux-tips is
+Those are *lookup* tools — great when you know something exists. deskblock tips is
 a *discovery* tool: it surfaces bindings you forgot you had, without being
 asked. They compose well; use both.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tmux-tips TPM entry point: wires the rotating tip into status-right and
+# deskblock tips (for tmux, once tmux-tips): the TPM entry point: wires the rotating tip into status-right and
 # binds the cheatsheet popup. Safe to run repeatedly (config reloads).
 # Must stay bash-3.2 compatible (macOS).
 
