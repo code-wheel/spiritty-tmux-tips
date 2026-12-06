@@ -315,7 +315,7 @@ printf '#!/usr/bin/env bash\nprintf "hello-from-the-clipboard"\n' > "$WORK/bin/x
 chmod +x "$WORK/bin/xclip"
 fresh_server
 P=$(tt display -p '#{pane_id}')
-PATH="$WORK/bin:$PATH" DISPLAY=:99 WAYLAND_DISPLAY= TMUX="$SOCK_PATH,0,0" \
+PATH="$WORK/bin:$PATH" DISPLAY=:99 WAYLAND_DISPLAY='' TMUX="$SOCK_PATH,0,0" \
     bash "$ROOT/scripts/paste_clip.sh" "$P"
 sleep 0.7
 check "clipboard text lands in the pane" \
@@ -325,7 +325,7 @@ check "clipboard text lands in the pane" \
 fresh_server
 P=$(tt display -p '#{pane_id}')
 tt set-buffer "buffer-fallback-text"
-PATH="$WORK/shim:/usr/bin:/bin" DISPLAY= WAYLAND_DISPLAY= TIPS_NO_DISPLAY_HEAL=1 TMUX="$SOCK_PATH,0,0" \
+PATH="$WORK/shim:/usr/bin:/bin" DISPLAY='' WAYLAND_DISPLAY='' TIPS_NO_DISPLAY_HEAL=1 TMUX="$SOCK_PATH,0,0" \
     bash "$ROOT/scripts/paste_clip.sh" "$P"
 sleep 0.7
 check "no clipboard reachable: tmux buffer pastes instead" \
@@ -410,6 +410,7 @@ echo "── copy exit: a real client, real mouse events ──"
 # second scratch server, and the mouse is typed into it as raw SGR
 # sequences. The pane under test shows numbered rows; 29 fit.
 OUTER="$SOCK_NAME-outer"
+# shellcheck disable=SC2016  # the $ belongs to the script this writes, not to this one
 printf 'for i in $(seq 1 200); do echo "row$i alpha$i beta$i"; done\nexec cat\n' > "$WORK/rows.sh"
 real_client() {  # real_client <@tips_copy_exit level>
     tmux -L "$OUTER" kill-server 2>/dev/null
@@ -431,6 +432,12 @@ mouse() {  # mouse <button> <x> <y> <M=press|m=release>
     tmux -L "$OUTER" send-keys -l "$(printf '\033[<%s;%s;%s%s' "$1" "$2" "$3" "$4")"
 }
 click()  { mouse 0 "$1" "$2" M; sleep 0.05; mouse 0 "$1" "$2" m; }
+multiclick() {  # multiclick <x> <y> <n>: n clicks in one burst, as a quick hand makes them. Clicks sent one tmux call
+    # at a time took longer than the 0.35 s beat on a slow runner (macOS CI), and the leave came between them
+    local s="" i
+    for (( i = 0; i < $3; i++ )); do s+=$(printf '\033[<0;%s;%sM\033[<0;%s;%sm' "$1" "$2" "$1" "$2"); done
+    tmux -L "$OUTER" send-keys -l "$s"
+}
 drag_row() {  # hold button 1 across the first 15 cells of row 1 (emacs-style
               # selection stops short of the cursor cell, hence 16); no release
     mouse 0 1 1 M; sleep 0.05; mouse 32 2 1 M; sleep 0.05; mouse 32 16 1 M
@@ -445,6 +452,11 @@ wait_mode() {  # wait_mode <0|1>: poll up to 3s for the pane to be in/out of a m
 }
 scroll_back() { tt copy-mode -e; tt send-keys -X -N 5 scroll-up; sleep 0.3; }
 clip() { cat "$WORK/clip.out" 2>/dev/null; }
+clip_has() {  # wait up to 5 s for the clipboard to hold this: a newer tmux fires a double-click later (CI, macOS, tmux 3.8)
+    local i
+    for (( i = 0; i < 50; i++ )); do [[ "$(clip)" == *"$1"* ]] && return 0; sleep 0.1; done
+    return 0
+}
 
 real_client banner
 check "at rest: the bar is as usual" "$(bar)" "clock"
@@ -532,10 +544,10 @@ drag_row; sleep 0.05; mouse 0 16 1 m
 wait_mode 0; sleep 0.2
 check "easy: a drag still copies the scrolled-back text" "$(clip)|$(in_mode)" "row168 alpha168|0"
 rm -f "$WORK/clip.out"; scroll_back
-click 8 1; sleep 0.08; click 8 1; sleep 0.9; wait_mode 0; sleep 0.2
+multiclick 8 1 2; sleep 0.9; wait_mode 0; sleep 0.2; clip_has "alpha168"
 check "easy: a double-click still copies the scrolled-back word" "$(clip)|$(in_mode)" "alpha168|0"
 rm -f "$WORK/clip.out"; scroll_back
-click 8 1; sleep 0.08; click 8 1; sleep 0.08; click 8 1; sleep 0.6; wait_mode 0; sleep 0.2
+multiclick 8 1 3; sleep 0.6; wait_mode 0; sleep 0.2; clip_has "beta168"
 check "easy: a triple-click still copies the scrolled-back line" "$(clip)|$(in_mode)" "row168 alpha168 beta168|0"
 tt copy-mode; tt send-keys -X begin-selection; tt send-keys -X cursor-left
 click 8 1; sleep 0.8
