@@ -432,6 +432,12 @@ mouse() {  # mouse <button> <x> <y> <M=press|m=release>
     tmux -L "$OUTER" send-keys -l "$(printf '\033[<%s;%s;%s%s' "$1" "$2" "$3" "$4")"
 }
 click()  { mouse 0 "$1" "$2" M; sleep 0.05; mouse 0 "$1" "$2" m; }
+multiclick() {  # multiclick <x> <y> <n>: n clicks in one burst, as a quick hand makes them. Clicks sent one tmux call
+    # at a time took longer than the 0.35 s beat on a slow runner (macOS CI), and the leave came between them
+    local s="" i
+    for (( i = 0; i < $3; i++ )); do s+=$(printf '\033[<0;%s;%sM\033[<0;%s;%sm' "$1" "$2" "$1" "$2"); done
+    tmux -L "$OUTER" send-keys -l "$s"
+}
 drag_row() {  # hold button 1 across the first 15 cells of row 1 (emacs-style
               # selection stops short of the cursor cell, hence 16); no release
     mouse 0 1 1 M; sleep 0.05; mouse 32 2 1 M; sleep 0.05; mouse 32 16 1 M
@@ -538,10 +544,10 @@ drag_row; sleep 0.05; mouse 0 16 1 m
 wait_mode 0; sleep 0.2
 check "easy: a drag still copies the scrolled-back text" "$(clip)|$(in_mode)" "row168 alpha168|0"
 rm -f "$WORK/clip.out"; scroll_back
-click 8 1; sleep 0.08; click 8 1; sleep 0.9; wait_mode 0; sleep 0.2; clip_has "alpha168"
+multiclick 8 1 2; sleep 0.9; wait_mode 0; sleep 0.2; clip_has "alpha168"
 check "easy: a double-click still copies the scrolled-back word" "$(clip)|$(in_mode)" "alpha168|0"
 rm -f "$WORK/clip.out"; scroll_back
-click 8 1; sleep 0.08; click 8 1; sleep 0.08; click 8 1; sleep 0.6; wait_mode 0; sleep 0.2; clip_has "beta168"
+multiclick 8 1 3; sleep 0.6; wait_mode 0; sleep 0.2; clip_has "beta168"
 check "easy: a triple-click still copies the scrolled-back line" "$(clip)|$(in_mode)" "row168 alpha168 beta168|0"
 tt copy-mode; tt send-keys -X begin-selection; tt send-keys -X cursor-left
 click 8 1; sleep 0.8
