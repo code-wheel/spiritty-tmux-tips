@@ -10,7 +10,7 @@
 #   which_key.sh --off      disable the menu and restore the raw prefix
 
 CURRENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=helpers.sh
+# shellcheck source=scripts/helpers.sh
 source "$CURRENT_DIR/helpers.sh"
 
 pk=$(get_tmux_option "prefix" "C-b")
