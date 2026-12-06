@@ -2,7 +2,7 @@
 ════════════════════════════════════════════════════════════════
 
   This is the bundled default. Make it yours:
-    cp ~/.tmux/plugins/deskblock-tmux-tips/cheatsheet.txt ~/.config/tmux/cheatsheet.txt
+    cp ~/.tmux/plugins/spiritty-tmux-tips/cheatsheet.txt ~/.config/tmux/cheatsheet.txt
 
 SESSIONS
   prefix s          session picker tree

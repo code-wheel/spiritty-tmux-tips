@@ -1,5 +1,5 @@
-# deskblock tips: the default tips — shown until you create your own tips file.
-# Make yours with:  ~/.tmux/plugins/deskblock-tmux-tips/scripts/generate_tips.sh --write
+# spiritty tips: the default tips — shown until you create your own tips file.
+# Make yours with:  ~/.tmux/plugins/spiritty-tmux-tips/scripts/generate_tips.sh --write
 # One tip per line; blank lines and # comments are ignored.
 
 prefix ?  list every keybinding
@@ -11,4 +11,4 @@ prefix c / n / p  new / next / previous window
 prefix ,  rename window
 prefix d  detach — tmux attach to return
 prefix % and "  split panes
-generate your own tips: run deskblock-tmux-tips/scripts/generate_tips.sh --write
+generate your own tips: run spiritty-tmux-tips/scripts/generate_tips.sh --write

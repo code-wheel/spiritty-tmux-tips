@@ -1,5 +1,5 @@
 {
-  "name": "deskblock-tmux-tips",
+  "name": "spiritty-tmux-tips",
   "session": "tmux-tips",
   "remote": "origin",
   "branch": "main",
@@ -14,7 +14,7 @@
   "after": [
     {
       "what": "GitHub serves the tag's code",
-      "run": "curl -fsSIL https://github.com/code-wheel/deskblock-tmux-tips/archive/refs/tags/v{version}.tar.gz > /dev/null"
+      "run": "curl -fsSIL https://github.com/code-wheel/spiritty-tmux-tips/archive/refs/tags/v{version}.tar.gz > /dev/null"
     }
   ],
   "after_minutes": 30,

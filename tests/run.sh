@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# deskblock tips (once tmux-tips): the test suite. Runs against throwaway tmux servers on private
+# spiritty tips (once tmux-tips): the test suite. Runs against throwaway tmux servers on private
 # sockets — never touches a real session. Exit 0 = all green.
 
 set -u
@@ -256,6 +256,13 @@ out=$(run "$ROOT/scripts/generate_tips.sh")
 check "detects deskblock tabs by its new folder name" "$out" "click a session tab to switch sessions"
 check "detects deskblock tips by its new folder name" "$out" "kill always asks y/n first"
 rm -rf "$WORK/plugins/deskblock-tmux-tabs" "$WORK/plugins/deskblock-tmux-tips"
+
+# and under their spiritty names (2026-12-05, the owner: "they seem more explainable as spiritty")
+mkdir -p "$WORK/plugins/spiritty-tmux-tabs" "$WORK/plugins/spiritty-tmux-tips"
+out=$(run "$ROOT/scripts/generate_tips.sh")
+check "detects spiritty tabs by its folder name" "$out" "click a session tab to switch sessions"
+check "detects spiritty tips by its folder name" "$out" "kill always asks y/n first"
+rm -rf "$WORK/plugins/spiritty-tmux-tabs" "$WORK/plugins/spiritty-tmux-tips"
 
 tt set -g @tips_file "$WORK/gen-tips.txt"
 run "$ROOT/scripts/generate_tips.sh" --write >/dev/null

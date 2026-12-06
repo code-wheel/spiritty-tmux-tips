@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Shared helpers for deskblock tips' scripts. Must stay bash-3.2 compatible (macOS).
+# Shared helpers for spiritty tips' scripts. Must stay bash-3.2 compatible (macOS).
 
 get_tmux_option() {
     local option="$1" default="$2" value
