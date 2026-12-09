@@ -16,6 +16,27 @@ rotate=$(get_tmux_option "@tips_rotate_seconds" "$(get_tmux_option "status-inter
 
 prefix=$(get_tmux_option "@tips_prefix" "💡 ")
 
+# TMUX_TIPS_NOW overrides the clock for deterministic tests.
+now=${TMUX_TIPS_NOW:-$(date +%s)}
+
+# Another file's first line, shown in the rotation once every @tips_extra_every turns in place of a tip: a status
+# another tool keeps fresh, such as runwatch's next move (~/.cache/runwatch/now.txt). Only while it's fresh (written
+# in the last 15 minutes), with no prefix (it carries its own), its control characters dropped.
+extra=$(get_tmux_option "@tips_extra_file" "")
+if [[ -n "$extra" ]]; then
+    extra=$(expand_path "$extra")
+    every=$(get_tmux_option "@tips_extra_every" "10")
+    [[ "$every" =~ ^[0-9]+$ && "$every" -ge 1 ]] || every=10
+    if (( (now / rotate) % every == every - 1 )) && [[ -s "$extra" ]] &&
+        [[ -n "$(find "$extra" -mmin -15 2>/dev/null)" ]]; then
+        line=$(head -n 1 "$extra" | LC_ALL=C tr -d '\000-\010\013-\037\177' | cut -c1-120)
+        if [[ -n "${line//[[:space:]]/}" ]]; then
+            printf '%s' "$line"
+            exit 0
+        fi
+    fi
+fi
+
 # Skip blank lines and comments so the tips file can be annotated freely.
 tips=()
 while IFS= read -r line; do
@@ -25,8 +46,6 @@ done < <(grep -vE '^[[:space:]]*(#|$)' "$tips_file")
 count=${#tips[@]}
 (( count == 0 )) && exit 0
 
-# TMUX_TIPS_NOW overrides the clock for deterministic tests.
-now=${TMUX_TIPS_NOW:-$(date +%s)}
 i=$(( (now / rotate) % count ))
 tip=${tips[$i]}
 
