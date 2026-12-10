@@ -76,6 +76,25 @@ NOW=45; check "wraps back at t=45"  "$(run "$ROOT/scripts/show_tip.sh")" "alpha"
 
 NOW=0; check "empty prefix stays empty (not default emoji)" "[$(run "$ROOT/scripts/show_tip.sh")]" "[alpha]"
 
+# Another tool's line in the rotation, every Nth turn, while it's fresh
+printf '➜ framework needs you\nsecond line\n' > "$WORK/extra.txt"
+tt set -g @tips_prefix "💡 "
+tt set -g @tips_extra_file "$WORK/extra.txt"
+tt set -g @tips_extra_every 3
+NOW=0;  check "extra: a tip on turn 0"            "$(run "$ROOT/scripts/show_tip.sh")" "💡 alpha"
+NOW=30; check "extra: its first line on turn 2"   "$(run "$ROOT/scripts/show_tip.sh")" "➜ framework needs you"
+NOW=45; check "extra: tips again after it"        "$(run "$ROOT/scripts/show_tip.sh")" "💡 alpha"
+printf 'bad\033[31m red\n' > "$WORK/extra.txt"
+NOW=30; check "extra: control characters dropped" "$(run "$ROOT/scripts/show_tip.sh")" "bad[31m red"
+touch -t 202001010000 "$WORK/extra.txt"
+NOW=30; check "extra: a stale file is skipped"    "$(run "$ROOT/scripts/show_tip.sh")" "💡 charlie"
+: > "$WORK/extra.txt"
+NOW=30; check "extra: an empty file is skipped"   "$(run "$ROOT/scripts/show_tip.sh")" "💡 charlie"
+tt set -gu @tips_extra_file
+tt set -gu @tips_extra_every
+tt set -g @tips_prefix ""
+NOW=30; check "extra: off unless set"             "$(run "$ROOT/scripts/show_tip.sh")" "charlie"
+
 printf '# comment\n\n  # indented comment\nonly-tip\n' > "$WORK/tips.txt"
 NOW=99999; check "comments and blanks skipped" "$(run "$ROOT/scripts/show_tip.sh")" "only-tip"
 

@@ -66,6 +66,12 @@ Defaults shown; set any of these in `.tmux.conf` before the plugin runs.
 set -g @tips_file '~/.config/tmux/tips.txt'         # your tip list
 set -g @tips_prefix '💡 '                            # shown before each tip ('' for none)
 set -g @tips_rotate_seconds '15'                     # rotation period*
+set -g @tips_extra_file ''                           # another file's first line, shown in
+                                                     # the rotation now and then (a status
+                                                     # another tool keeps fresh, such as
+                                                     # ~/.cache/runwatch/now.txt); only
+                                                     # while it's under 15 minutes old
+set -g @tips_extra_every '10'                        # it takes every Nth turn
 set -g @tips_show_prefix 'on'                        # render your real prefix key
                                                      # ("ctrl+b /") in place of the
                                                      # word "prefix" in tips and
